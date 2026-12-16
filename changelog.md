@@ -1,0 +1,13 @@
+# Law5 Audio Sync Prototype — Changelog
+
+**Version:** 0.1.0  **Build:** 1
+**Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
+**GitHub repo:** none yet (no remote configured)
+
+## 0.1.0 (build 1) — 2026-12-16
+- Initial watchOS-only prototype: MFSK audio modem (Hamming(8,4) FEC, CRC-16, preamble + sync, Accelerate FFT decoder).
+- Modem files are UI-free and portable: `App/Modem/Law5Packet.swift`, `Law5ModemCommon.swift`, `Law5Encoder.swift`, `Law5Decoder.swift`.
+- Screens: Home, Send, Listen, Accept, Match Timer (tenths), Log, Settings.
+- Clock sync: sender stamps its clock at each copy's preamble start; receiver computes offset (toggle in Settings).
+- Mac loopback test of the modem (clean + noisy, 2/3/4 bits per symbol): 50/50 decodes, clock offset accurate to ~3 ms.
+- Not yet tested on real watches. Payload format fields are placeholders until the Law 5 Ref Watch GameConfiguration files are attached.

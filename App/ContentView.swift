@@ -1,7 +1,33 @@
 import SwiftUI
 
+enum Route: Hashable { case send, listen, settings, log, accept, timer }
+
 struct ContentView: View {
+  @State private var path: [Route] = []
+  @Environment(MatchTimer.self) private var timer
+
   var body: some View {
-    EmptyView()
+    NavigationStack(path: $path) {
+      List {
+        NavigationLink(value: Route.send) { Label("Send", systemImage: "speaker.wave.3.fill") }
+        NavigationLink(value: Route.listen) { Label("Listen", systemImage: "mic.fill") }
+        NavigationLink(value: Route.settings) { Label("Settings", systemImage: "slider.horizontal.3") }
+        NavigationLink(value: Route.log) { Label("Log", systemImage: "list.bullet.rectangle") }
+        if timer.active {
+          NavigationLink(value: Route.timer) { Label("Match Timer", systemImage: "timer") }
+        }
+      }
+      .navigationTitle("Law5 Sync")
+      .navigationDestination(for: Route.self) { route in
+        switch route {
+        case .send: SendView(path: $path)
+        case .listen: ListenView(path: $path)
+        case .settings: SettingsView()
+        case .log: LogView()
+        case .accept: AcceptView(path: $path)
+        case .timer: TimerView()
+        }
+      }
+    }
   }
 }

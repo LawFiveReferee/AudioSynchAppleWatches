@@ -1,0 +1,87 @@
+import SwiftUI
+
+/// Wall-clock-anchored match timer shared by sender and receiver.
+/// All stored times are in THIS watch's clock (offset already applied on receive).
+@Observable final class MatchTimer {
+  var active = false
+  var formatID = 0
+  var settings = Law5Format.all[0].defaults
+  var phase: Law5Phase = .pregame
+  var periodStartMs: Double = 0
+  var stoppageAccumMs: Double = 0
+  var pausedAccumMs: Double = 0
+  var stoppageStartMs: Double?
+  var appliedOffsetMs: Double = 0
+
+  struct Reading {
+    var clockSeconds: Double       // main displayed clock
+    var stoppageSeconds: Double    // total stoppage (completed + current)
+    var inStoppage: Bool
+    var targetSeconds: Double?     // nominal period length
+  }
+
+  func load(packet: Law5Packet, offsetMs: Double) {
+    formatID = packet.formatID; settings = packet.settings
+    appliedOffsetMs = offsetMs
+    if let s = packet.state {
+      phase = s.phase
+      periodStartMs = Double(s.periodStartMs) + offsetMs
+      stoppageAccumMs = Double(s.stoppageAccumMs); pausedAccumMs = Double(s.pausedAccumMs)
+      stoppageStartMs = s.stoppageStartMs.map { Double($0) + offsetMs }
+    } else {
+      phase = .pregame; periodStartMs = 0; stoppageAccumMs = 0; pausedAccumMs = 0; stoppageStartMs = nil
+    }
+    active = true
+  }
+
+  func load(formatID: Int, settings: Law5Settings, state: Law5MatchState?) {
+    let p = Law5Packet(counter: 0, formatID: formatID, settings: settings, state: state)
+    load(packet: p, offsetMs: 0)
+  }
+
+  var targetSeconds: Double? {
+    switch phase {
+    case .firstHalf: return Double(settings.halfLengthMin * 60)
+    case .secondHalf: return Double((settings.secondHalfOverrideMin ?? settings.halfLengthMin) * 60)
+    case .halftime: return Double(settings.halftimeLengthMin * 60)
+    case .extraTime: return Double(settings.extraTimeLengthMin * 60)
+    default: return nil
+    }
+  }
+
+  /// elapsed = now − period start. Paused-clock: frozen while stopped. Running-clock: stoppage is tallied on top.
+  func reading(nowMs: Double) -> Reading {
+    guard phase != .pregame && phase != .fullTime else {
+      return Reading(clockSeconds: 0, stoppageSeconds: 0, inStoppage: false, targetSeconds: nil)
+    }
+    let elapsed = max(0, nowMs - periodStartMs)
+    let current = stoppageStartMs.map { max(0, nowMs - $0) } ?? 0
+    let clock = settings.stoppageMode == .pausedClock ? max(0, elapsed - pausedAccumMs - current) : elapsed
+    return Reading(clockSeconds: clock / 1000, stoppageSeconds: (stoppageAccumMs + current) / 1000,
+                   inStoppage: stoppageStartMs != nil, targetSeconds: targetSeconds)
+  }
+
+  func startStoppage(nowMs: Double) { if stoppageStartMs == nil { stoppageStartMs = nowMs } }
+  func endStoppage(nowMs: Double) {
+    guard let s = stoppageStartMs else { return }
+    let d = max(0, nowMs - s)
+    stoppageAccumMs += d
+    if settings.stoppageMode == .pausedClock { pausedAccumMs += d }
+    stoppageStartMs = nil
+  }
+
+  /// Current state as a payload struct (this watch's clock).
+  func exportState() -> Law5MatchState? {
+    guard active, phase != .pregame else { return nil }
+    return Law5MatchState(phase: phase, periodStartMs: Int64(periodStartMs), stoppageAccumMs: Int(stoppageAccumMs),
+                          stoppageStartMs: stoppageStartMs.map { Int64($0) }, pausedAccumMs: Int(pausedAccumMs))
+  }
+}
+
+func formatClock(_ seconds: Double, tenths: Bool = true) -> String {
+  let s = max(0, seconds)
+  let whole = Int(s)
+  let t = Int((s - Double(whole)) * 10)
+  let base = String(format: "%d:%02d", whole / 60, whole % 60)
+  return tenths ? base + ".\(t)" : base
+}

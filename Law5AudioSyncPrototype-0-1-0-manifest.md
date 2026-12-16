@@ -1,0 +1,44 @@
+# Law5 Audio Sync Prototype — UI Manifest (v0.1.0 build 1)
+
+Layout is dynamic SwiftUI. Coordinates are approximate for a 46 mm watch (≈208×248 pt, safe-area insets ≈ 8 pt sides, nav bar ≈ 32 pt at top). Rows in `List` are full width (x 0, w ≈ 208 minus list inset 8 each side → w ≈ 192), default row padding ≈ 8 pt vertical, height ≈ 44 pt unless noted.
+
+## Home (ContentView) — NavigationStack, List, title "Law5 Sync"
+| Object | Position | Size | Notes |
+|---|---|---|---|
+| Send row (speaker icon) | x8, y≈40 | 192×44 | NavigationLink |
+| Listen row | y≈88 | 192×44 | |
+| Settings row | y≈136 | 192×44 | |
+| Log row | y≈184 | 192×44 | |
+| Match Timer row | below, only when a timer is active | 192×44 | |
+
+## Send — List
+- Warnings (dynamic, footnote, yellow): volume low, route not speaker, mic denied; always a grey Silent-Mode note.
+- Section Scenario: Scenario picker, Format picker, "Paused-clock stoppage" toggle, "Demo settings delta" toggle (last three hidden for "Current timer (live)"). Each row 192×44.
+- Section: Transmit button (full-width row), then status: preparing text / ProgressView (192×~8) / "bytes sent / total" / airtime / "Sent" label.
+- "Open Timer" button after completion.
+
+## Listen — List
+- Warnings.
+- Mic level meter: capsule, height 10, full row width (≈176), green→red above 90 %.
+- Status label: Waiting / Receiving / Decoded / Checksum failed; error and failure count in footnote.
+- Result section (after decode): format + counter + phase, quality/SNR, clock offset, "Review & Accept" button (auto-navigates to Accept).
+- Listen Again / Stop button.
+
+## Accept — List, title "Accept?"
+- Sections: Format (headline), Changed settings (footnote list or "None"), Match state (phase headline, stoppage mode, in-stoppage flag, stoppage so far, offset).
+- Accept (green) and Decline buttons, 192×44 each.
+
+## Match Timer — ScrollView in TimelineView (0.1 s)
+VStack, spacing 6, centered, width = full:
+1. Phase label: headline, tint, h≈22
+2. Clock: system 40 pt semibold rounded monospaced, minimumScaleFactor 0.6, h≈48, format m:ss.t
+3. "of mm:ss" target: footnote
+4. "Stoppage" orange label when active
+5. Stoppage total (footnote, monospaced), mode (caption2), offset applied (caption2)
+6. Start/End Stoppage button: full width ≈192×44 (orange / green)
+
+## Log — List
+- Share/Copy Summary (ShareLink), Clear, calibration status, then up to 20 entries (caption2, monospaced): kind+time, bytes+CRC, decode ms, airtime, quality/SNR, FEC fixes, offset before, after calibration, Δ vs last, note.
+
+## Settings — Form
+Calibration toggle; steppers (bits/symbol 2–4, tone spacing 50–300 Hz, symbol 25–150 ms, start tone 800–2000 Hz, repeats 1–5); volume slider 0.1–1 with speaker icons; summary (net bit/s, band, airtime per copy); Reset button.
