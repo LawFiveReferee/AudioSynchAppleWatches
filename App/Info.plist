@@ -24,7 +24,7 @@
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>The microphone listens for the sound message another Apple Watch plays to share a match setup and clock with this watch.</string>
-	<key>WKBackgroundModes</key>
+	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
 	</array>

@@ -1,8 +1,12 @@
 # Law5 Audio Sync Prototype — Changelog
 
-**Version:** 0.1.0  **Build:** 1
+**Version:** 0.1.0  **Build:** 2
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** none yet (no remote configured)
+**Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.1.0 (build 2) — 2026-12-16
+- Fix TestFlight processing error: background audio mode now declared as `UIBackgroundModes` = `audio` (`WKBackgroundModes` rejects it).
 
 ## 0.1.0 (build 1) — 2026-12-16
 - Initial watchOS-only prototype: MFSK audio modem (Hamming(8,4) FEC, CRC-16, preamble + sync, Accelerate FFT decoder).
