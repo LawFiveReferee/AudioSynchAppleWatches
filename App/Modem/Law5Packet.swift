@@ -78,6 +78,20 @@ public struct Law5Settings: Equatable, Codable {
     self.secondHalfOverrideMin = secondHalfOverrideMin; self.mustEndByMinutes = mustEndByMinutes
   }
 
+  /// Every setting as (label, value) rows, for display on the timer screens.
+  public var summaryRows: [(label: String, value: String)] {
+    [
+      ("Half length", "\(halfLengthMin) min"),
+      ("2nd half", secondHalfOverrideMin.map { "\($0) min" } ?? "same as 1st"),
+      ("Halftime", "\(halftimeLengthMin) min"),
+      ("Extra time", "\(extraTimeLengthMin) min"),
+      ("Break", breakType.label),
+      ("Break every", breakType == .none ? "—" : "\(breakIntervalMin) min"),
+      ("Stoppage", stoppageMode.label),
+      ("Must end by", mustEndByMinutes.map { String(format: "%02d:%02d", $0 / 60, $0 % 60) } ?? "—"),
+    ]
+  }
+
   /// Human-readable list of fields that differ from `base`.
   public func differences(from base: Law5Settings) -> [String] {
     var out: [String] = []

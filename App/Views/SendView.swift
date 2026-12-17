@@ -45,6 +45,10 @@ struct SendView: View {
       }
     }
     .navigationTitle("Send")
+    .onChange(of: rx.ackConfirmed) { _, confirmed in
+      // Confirmation heard: this watch's timer is already running from what it sent, so show it.
+      if confirmed == true, timer.active, path.last != .timer { path.append(.timer) }
+    }
     .onDisappear { tx.cancel(); rx.leave(); tone.stop() }
   }
 

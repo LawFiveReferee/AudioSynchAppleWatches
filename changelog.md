@@ -1,9 +1,14 @@
 # Law5 Audio Sync Prototype — Changelog
 
-**Version:** 0.2.4  **Build:** 1 (uploaded to TestFlight 2026-12-17)
+**Version:** 0.2.5  **Build:** 1 (not yet uploaded; 0.2.4 build 1 is in TestFlight)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** none yet (no remote configured)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.2.5 (build 1) — 2026-12-17
+- Timer screen: the period name is now the screen title and the main clock is pinned at the top with the period length beside it ("12:41.0 / 40:00"), with minimal padding; the separate "of 45:00" line is gone. The clock turns orange during a stoppage.
+- Timer screen (both watches): a summary of every setting sent or received (format, half length, 2nd half, halftime, extra time, break, break interval, stoppage mode, must end by) below the stoppage button.
+- Sending watch switches to the Timer as soon as the confirmation sound is heard. The listening watch already switched when Accept was tapped.
 
 ## 0.2.4 (build 1) — 2026-12-17
 - Accept screen: Accept and Decline moved to the top; "Accept?" is a flush-left heading row (watchOS cannot centre the system title).

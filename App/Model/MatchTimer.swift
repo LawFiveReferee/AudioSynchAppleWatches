@@ -12,6 +12,7 @@ import SwiftUI
   var pausedAccumMs: Double = 0
   var stoppageStartMs: Double?
   var appliedOffsetMs: Double = 0
+  var received = false            // true when loaded from a received packet, false when sent from this watch
 
   struct Reading {
     var clockSeconds: Double       // main displayed clock
@@ -20,8 +21,9 @@ import SwiftUI
     var targetSeconds: Double?     // nominal period length
   }
 
-  func load(packet: Law5Packet, offsetMs: Double) {
+  func load(packet: Law5Packet, offsetMs: Double, received: Bool = true) {
     formatID = packet.formatID; settings = packet.settings
+    self.received = received
     appliedOffsetMs = offsetMs
     if let s = packet.state {
       phase = s.phase
@@ -36,7 +38,7 @@ import SwiftUI
 
   func load(formatID: Int, settings: Law5Settings, state: Law5MatchState?) {
     let p = Law5Packet(counter: 0, formatID: formatID, settings: settings, state: state)
-    load(packet: p, offsetMs: 0)
+    load(packet: p, offsetMs: 0, received: false)
   }
 
   var targetSeconds: Double? {
@@ -72,7 +74,7 @@ import SwiftUI
   func clear() {
     active = false; formatID = 0; settings = Law5Format.all[0].defaults
     phase = .pregame; periodStartMs = 0; stoppageAccumMs = 0; pausedAccumMs = 0
-    stoppageStartMs = nil; appliedOffsetMs = 0
+    stoppageStartMs = nil; appliedOffsetMs = 0; received = false
   }
 
   func startStoppage(nowMs: Double) { if stoppageStartMs == nil { stoppageStartMs = nowMs } }
