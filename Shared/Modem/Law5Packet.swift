@@ -203,7 +203,7 @@ public struct Law5Packet: Equatable {
       i += n; return v
     }
     guard let ver = byte(), ver == Law5Packet.currentVersion,
-          let cnt = byte(), let flags = byte(), flags & 2 == 0, let copy = byte(), let fid = byte(), let mask = byte(),
+          let cnt = byte(), let flags = byte(), flags & 2 == 0, flags & 4 == 0, let copy = byte(), let fid = byte(), let mask = byte(),
           let format = Law5Format.format(id: Int(fid)) else { return nil }
     var s = format.defaults
     if mask & 1 != 0 { guard let v = byte() else { return nil }; s.halfLengthMin = Int(v) }

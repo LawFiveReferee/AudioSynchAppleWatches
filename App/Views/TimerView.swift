@@ -10,30 +10,12 @@ struct TimerView: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      header
+      if timer.tableMode { tableHeader } else { law5Header }
       ScrollView {
         VStack(spacing: 4) {
-          Text(timer.phase.label).font(.headline).foregroundStyle(.tint)
-          TimelineView(.periodic(from: .now, by: 0.1)) { _ in
-            let r = timer.reading(nowMs: Clock.nowMs)
-            VStack(spacing: 2) {
-              if r.inStoppage { Label("Stoppage", systemImage: "pause.circle.fill").foregroundStyle(.orange) }
-              Text("Stoppage total \(formatClock(r.stoppageSeconds))").font(.footnote).monospacedDigit()
-            }
-          }
-          Text(timer.settings.stoppageMode.label).font(.caption2).foregroundStyle(.secondary)
-          if timer.appliedOffsetMs != 0 {
-            Text(String(format: "offset applied %+.0f ms", timer.appliedOffsetMs)).font(.caption2).foregroundStyle(.secondary)
-          }
-          if timer.phase != .pregame && timer.phase != .fullTime {
-            let inStoppage = timer.stoppageStartMs != nil
-            Button(inStoppage ? "End Stoppage" : "Start Stoppage",
-                   systemImage: inStoppage ? "play.fill" : "pause.fill") {
-              if inStoppage { timer.endStoppage(nowMs: Clock.nowMs) } else { timer.startStoppage(nowMs: Clock.nowMs) }
-            }.tint(inStoppage ? .green : .orange)
-          }
-          summary
-          if timer.phase != .pregame && timer.phase != .fullTime {
+          if timer.tableMode { tableTop } else { law5Top }
+          if timer.tableMode { tableSummary } else { law5Controls; law5Summary }
+          if timer.tableMode ? !timer.tableTimers.isEmpty : (timer.phase != .pregame && timer.phase != .fullTime) {
             Button("Reset Timer", systemImage: "arrow.counterclockwise", role: .destructive) { confirmReset = true }
           }
           Button("New Session", systemImage: "xmark.bin", role: .destructive) { confirmNewSession = true }
@@ -43,8 +25,11 @@ struct TimerView: View {
     }
     .navigationTitle("")
     .navigationBarTitleDisplayMode(.inline)
-    .confirmationDialog("Restart this period at 0:00?", isPresented: $confirmReset, titleVisibility: .visible) {
-      Button("Reset Timer", role: .destructive) { timer.reset(nowMs: Clock.nowMs) }
+    .confirmationDialog(timer.tableMode ? "Restart all timers at 0:00?" : "Restart this period at 0:00?",
+                        isPresented: $confirmReset, titleVisibility: .visible) {
+      Button("Reset Timer", role: .destructive) {
+        if timer.tableMode { timer.resetTable(nowMs: Clock.nowMs) } else { timer.reset(nowMs: Clock.nowMs) }
+      }
       Button("Cancel", role: .cancel) {}
     }
     .confirmationDialog("End this session?", isPresented: $confirmNewSession, titleVisibility: .visible) {
@@ -55,26 +40,43 @@ struct TimerView: View {
     } message: { Text("Clears the timer and everything received. Settings and the log stay.") }
   }
 
+  // MARK: Law 5 timer
+
   /// Pinned: main clock with the period length beside it, as close to the top as watchOS allows.
-  private var header: some View {
+  private var law5Header: some View {
     TimelineView(.periodic(from: .now, by: 0.1)) { _ in
       let r = timer.reading(nowMs: Clock.nowMs)
-      HStack(alignment: .firstTextBaseline, spacing: 4) {
-        Text(formatClock(r.clockSeconds))
-          .font(.system(size: 36, weight: .semibold, design: .rounded)).monospacedDigit()
-          .foregroundStyle(r.inStoppage ? Color.orange : Color.primary)
-        if let t = r.targetSeconds {
-          Text("/ \(formatClock(t, tenths: false))").font(.caption2).foregroundStyle(.secondary).monospacedDigit()
-        }
+      bigClock(formatClock(r.clockSeconds), of: r.targetSeconds.map { formatClock($0, tenths: false) }, color: r.inStoppage ? .orange : .primary)
+    }
+  }
+
+  @ViewBuilder private var law5Top: some View {
+    Text(timer.phase.label).font(.headline).foregroundStyle(.tint)
+    TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+      let r = timer.reading(nowMs: Clock.nowMs)
+      VStack(spacing: 2) {
+        if r.inStoppage { Label("Stoppage", systemImage: "pause.circle.fill").foregroundStyle(.orange) }
+        Text("Stoppage total \(formatClock(r.stoppageSeconds))").font(.footnote).monospacedDigit()
       }
-      .lineLimit(1).minimumScaleFactor(0.5)
-      .frame(maxWidth: .infinity)
-      .padding(.vertical, 0)
+    }
+    Text(timer.settings.stoppageMode.label).font(.caption2).foregroundStyle(.secondary)
+    if timer.appliedOffsetMs != 0 {
+      Text(String(format: "offset applied %+.0f ms", timer.appliedOffsetMs)).font(.caption2).foregroundStyle(.secondary)
+    }
+  }
+
+  @ViewBuilder private var law5Controls: some View {
+    if timer.phase != .pregame && timer.phase != .fullTime {
+      let inStoppage = timer.stoppageStartMs != nil
+      Button(inStoppage ? "End Stoppage" : "Start Stoppage",
+             systemImage: inStoppage ? "play.fill" : "pause.fill") {
+        if inStoppage { timer.endStoppage(nowMs: Clock.nowMs) } else { timer.startStoppage(nowMs: Clock.nowMs) }
+      }.tint(inStoppage ? .green : .orange)
     }
   }
 
   /// Every setting that was sent or received.
-  private var summary: some View {
+  private var law5Summary: some View {
     VStack(alignment: .leading, spacing: 1) {
       Text(timer.received ? "Settings received" : "Settings sent")
         .font(.caption2).bold().foregroundStyle(.secondary).padding(.top, 4)
@@ -83,6 +85,78 @@ struct TimerView: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.horizontal, 6)
+  }
+
+  // MARK: Table timer
+
+  /// Pinned: the first timer row, or the time of day when the table has no timer.
+  private var tableHeader: some View {
+    TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+      let now = Clock.nowMs
+      if let t = timer.tableTimers.first?.timer {
+        let secs = t.displaySeconds(nowMs: now)
+        bigClock(formatClock(secs), of: t.lengthSec > 0 ? formatClock(Double(t.lengthSec), tenths: false) : nil,
+                 color: t.isExpired(nowMs: now) ? .red : .primary)
+      } else {
+        bigClock(Date().formatted(date: .omitted, time: .standard), of: nil, color: .primary)
+      }
+    }
+  }
+
+  /// Name of the main clock, then the second timer row, or today's date when there is none.
+  @ViewBuilder private var tableTop: some View {
+    Text(timer.tableTimers.first?.label ?? "Time of day").font(.headline).foregroundStyle(.tint)
+    TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+      let now = Clock.nowMs
+      if timer.tableTimers.count > 1 {
+        let s = timer.tableTimers[1]
+        HStack(alignment: .firstTextBaseline) {
+          Text(s.label).foregroundStyle(.secondary)
+          Spacer(minLength: 4)
+          Text(formatClock(s.timer.displaySeconds(nowMs: now))).monospacedDigit()
+            .foregroundStyle(s.timer.isExpired(nowMs: now) ? Color.red : Color.primary)
+        }.font(.footnote).padding(.horizontal, 6)
+      } else {
+        Text(Date().formatted(.dateTime.weekday(.wide).month(.abbreviated).day())).font(.footnote)
+      }
+    }
+    if timer.appliedOffsetMs != 0 {
+      Text(String(format: "offset applied %+.0f ms", timer.appliedOffsetMs)).font(.caption2).foregroundStyle(.secondary)
+    }
+  }
+
+  /// Every other row that was sent or received; extra timers keep running.
+  private var tableSummary: some View {
+    let rows = Array(timer.tableRows.filter { !$0.isTimer }.enumerated())
+    let extra = Array(timer.tableTimers.dropFirst(2).enumerated())
+    return VStack(alignment: .leading, spacing: 1) {
+      Text(timer.received ? "Data received" : "Data sent")
+        .font(.caption2).bold().foregroundStyle(.secondary).padding(.top, 4)
+      if rows.isEmpty && extra.isEmpty { Text("No other rows").font(.caption2).foregroundStyle(.secondary) }
+      ForEach(rows, id: \.offset) { _, r in
+        if case .text(let v) = r.value { row(r.label, v.isEmpty ? "—" : v) }
+      }
+      ForEach(extra, id: \.offset) { _, t in
+        TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+          row(t.label, formatClock(t.timer.displaySeconds(nowMs: Clock.nowMs)))
+        }
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.horizontal, 6)
+  }
+
+  // MARK: Shared pieces
+
+  private func bigClock(_ text: String, of target: String?, color: Color) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: 4) {
+      Text(text)
+        .font(.system(size: 36, weight: .semibold, design: .rounded)).monospacedDigit()
+        .foregroundStyle(color)
+      if let target { Text("/ \(target)").font(.caption2).foregroundStyle(.secondary).monospacedDigit() }
+    }
+    .lineLimit(1).minimumScaleFactor(0.5)
+    .frame(maxWidth: .infinity)
   }
 
   private func row(_ label: String, _ value: String) -> some View {

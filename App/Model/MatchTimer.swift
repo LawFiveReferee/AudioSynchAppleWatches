@@ -12,6 +12,8 @@ import SwiftUI
   var pausedAccumMs: Double = 0
   var stoppageStartMs: Double?
   var appliedOffsetMs: Double = 0
+  var tableMode = false           // true when showing a free-form table instead of Law 5 settings
+  var tableRows: [Law5Row] = []   // table rows; timer anchors are in THIS watch's clock
   var received = false            // true when loaded from a received packet, false when sent from this watch
 
   struct Reading {
@@ -24,6 +26,7 @@ import SwiftUI
   func load(packet: Law5Packet, offsetMs: Double, received: Bool = true) {
     formatID = packet.formatID; settings = packet.settings
     self.received = received
+    tableMode = false; tableRows = []
     appliedOffsetMs = offsetMs
     if let s = packet.state {
       phase = s.phase
@@ -34,6 +37,31 @@ import SwiftUI
       phase = .pregame; periodStartMs = 0; stoppageAccumMs = 0; pausedAccumMs = 0; stoppageStartMs = nil
     }
     active = true
+  }
+
+  /// Loads a free-form table. `rows` must already be in this watch's clock.
+  func loadTable(rows: [Law5Row], offsetMs: Double, received: Bool) {
+    tableMode = true; tableRows = Law5TablePacket.ordered(rows)
+    appliedOffsetMs = offsetMs; self.received = received
+    phase = .pregame; periodStartMs = 0; stoppageAccumMs = 0; pausedAccumMs = 0; stoppageStartMs = nil
+    active = true
+  }
+
+  /// Timer rows in order: the first is the main clock, the second the secondary one.
+  var tableTimers: [(label: String, timer: Law5TimerValue)] {
+    tableRows.compactMap { r in if case .timer(let t) = r.value { return (r.label, t) }; return nil }
+  }
+  var tableTexts: [(label: String, value: String)] {
+    tableRows.compactMap { r in if case .text(let v) = r.value { return (r.label, v) }; return nil }
+  }
+
+  /// Restarts every timer in the table from zero, running, now.
+  func resetTable(nowMs: Double) {
+    tableRows = tableRows.map { r in
+      guard case .timer(var t) = r.value else { return r }
+      t.accumMs = 0; t.runStartMs = Int64(nowMs); t.running = true
+      return Law5Row(label: r.label, value: .timer(t))
+    }
   }
 
   func load(formatID: Int, settings: Law5Settings, state: Law5MatchState?) {
@@ -75,6 +103,7 @@ import SwiftUI
     active = false; formatID = 0; settings = Law5Format.all[0].defaults
     phase = .pregame; periodStartMs = 0; stoppageAccumMs = 0; pausedAccumMs = 0
     stoppageStartMs = nil; appliedOffsetMs = 0; received = false
+    tableMode = false; tableRows = []
   }
 
   func startStoppage(nowMs: Double) { if stoppageStartMs == nil { stoppageStartMs = nowMs } }

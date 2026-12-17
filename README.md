@@ -15,6 +15,10 @@ It is a watchOS app with a minimal iPhone companion app, distributed through Tes
 - **Confirmation.** After the last copy, the receiving watch plays back the message counter and CRC. The sending watch listens right after its own burst and shows "Confirmed by receiver" when they match.
 - **Sound.** An optional R2-D2-style sound (glides, vibrato, a flourish after each copy). The Send screen also has a do-re-mi scale button to check that Silent Mode is off, because watchOS cannot report it.
 
+## Data tables
+
+By default the watches send the Law 5 referee settings and match state in a compact encoding. In the iPhone app you can also create your own tables: each row has a label (column 1) and a value (column 2), and a row can be text, a count-up timer or a count-down timer. The tables sync to the paired watch, where you choose one on the Send screen. The receiving watch shows your labels and values. The first timer row is shown as the main clock and the second as a secondary clock; with no timer the watch shows the time of day and the date. Tables are limited to 200 bytes, and sending takes about 0.12 seconds per byte per copy.
+
 ## Screens
 
 Home, Send, Listen, Accept, Timer, Log and Settings. The Timer shows the match clock and a summary of every setting sent or received. The Log records each attempt with quality, signal-to-noise, checksum result and clock offset.
@@ -23,11 +27,12 @@ Home, Send, Listen, Accept, Timer, Log and Settings. The Timer shows the match c
 
 | Path | Contents |
 | --- | --- |
-| `App/Modem/` | The modem: packet format, encoder, FFT decoder. UI-free and portable, so it can be moved into another app. |
+| `Shared/Modem/` | The modem: packet formats (Law 5 and free-form tables), encoder, FFT decoder. UI-free and portable, so it can be moved into another app. |
+| `Shared/` | Table model and iPhone-to-watch sync, used by both apps |
 | `App/Audio/` | Audio session handling, transmitter, receiver, scale tone |
 | `App/Model/` | Settings, match timer, attempt log, send scenarios |
 | `App/Views/` | SwiftUI screens |
-| `iPhoneApp/` | The minimal iPhone companion app that carries the watch app |
+| `iPhoneApp/` | The iPhone app: a table editor, and the carrier for the watch app |
 | `Samples/` | An audio sample of the R2-style sound |
 | `changelog.md` | Version history |
 | `AudioSynchAppleWatches-*-manifest.md` | UI manifest of every screen |

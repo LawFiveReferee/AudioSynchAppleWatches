@@ -9,12 +9,13 @@ struct AppDefinition: App {
   @State private var receiver = Receiver()
   @State private var transmitter = Transmitter()
   @State private var scaleTone = ScaleTone()
+  @State private var tables = TableStore()
 
   var body: some Scene {
     WindowGroup {
       ContentView()
         .environment(settings).environment(timer).environment(log)
-        .environment(health).environment(receiver).environment(transmitter).environment(scaleTone)
+        .environment(health).environment(receiver).environment(transmitter).environment(scaleTone).environment(tables)
     }
   }
 }

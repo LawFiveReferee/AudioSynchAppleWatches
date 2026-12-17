@@ -35,6 +35,7 @@
         { "path": "<PRODUCTS>/New Project Watch App.app", "id": "06A163E7124BF1E1AB76966E", "type": "wrapper.application", "index": false, "target-membership": [ { "build-phase": "New Project/copy/Embed Watch Content", "header-preservation": "remove-on-copy" } ] },
       ],
     },
+    { "kind": "folder", "path": "Shared", "target-membership": [ "New Project", "New Project Watch App" ] },
   ],
   "targets": [
     {
@@ -53,7 +54,7 @@
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CURRENT_PROJECT_VERSION": "1",
         "INFOPLIST_FILE": "App/Info.plist",
-        "MARKETING_VERSION": "0.2.6",
+        "MARKETING_VERSION": "0.3.0",
         "PRODUCT_BUNDLE_IDENTIFIER": "app.bitrig.edstockly.newproject.watchkitapp",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "SDKROOT": "watchos",
@@ -107,7 +108,7 @@
           "$(inherited)",
           "@executable_path/Frameworks",
         ],
-        "MARKETING_VERSION": "0.2.6",
+        "MARKETING_VERSION": "0.3.0",
         "PRODUCT_BUNDLE_IDENTIFIER": "app.bitrig.edstockly.newproject",
         "SDKROOT": "iphoneos",
         "SWIFT_EMIT_LOC_STRINGS": "YES",

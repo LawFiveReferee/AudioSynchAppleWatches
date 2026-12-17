@@ -14,13 +14,13 @@ struct ListenView: View {
         if rx.ackState != .none { Label(rx.ackState.rawValue, systemImage: "arrow.left.arrow.right").font(.footnote).foregroundStyle(rx.ackState == .sent ? .green : .secondary) }
         if rx.failures > 0 { Text("Checksum failures: \(rx.failures)").font(.footnote).foregroundStyle(.secondary) }
       }
-      if rx.status == .decoded, rx.lastPacket != nil {
+      if rx.status == .decoded, rx.hasMessage {
         Button("Review & Accept", systemImage: "checkmark.circle") { path.append(.accept) }
       }
       Section("Mic level") { LevelMeter(level: rx.level) }
-      if rx.status == .decoded, let p = rx.lastPacket {
+      if rx.status == .decoded, rx.hasMessage {
         Section("Result") {
-          Text("\(rx.lastSummary) · \(p.state?.phase.label ?? "Format only")").font(.footnote)
+          Text("\(rx.lastSummary)\(rx.lastPacket.map { " · \($0.state?.phase.label ?? "Format only")" } ?? "")").font(.footnote)
           if let q = rx.lastFrameSignal { Text(String(format: "Quality %.0f%% · SNR %.1f dB", q.quality, q.snr)).font(.footnote) }
           if let o = rx.lastRawOffsetMs { Text(String(format: "Clock offset %+.0f ms", o)).font(.footnote).monospacedDigit() }
         }

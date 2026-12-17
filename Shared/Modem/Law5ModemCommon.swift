@@ -38,10 +38,11 @@ public struct Law5ModemConfig: Codable, Equatable {
 }
 
 public enum Law5Framing {
-  public static let maxPayload = 90
+  public static let maxPayload = 200
 
   /// [len][payload][crc hi][crc lo]; CRC covers len + payload.
   public static func frame(payload: [UInt8]) -> [UInt8] {
+    let payload = payload.count > 255 ? Array(payload.prefix(255)) : payload   // callers keep to maxPayload
     var f = [UInt8(payload.count)] + payload
     let crc = Law5CRC.crc16(f)
     f.append(UInt8(crc >> 8)); f.append(UInt8(crc & 0xFF))

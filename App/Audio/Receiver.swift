@@ -16,7 +16,9 @@ private final class DecoderPump: @unchecked Sendable {
 
   var status: Status = .idle
   var level: Double = 0                // 0...1 meter
-  var lastPacket: Law5Packet?
+  var lastPacket: Law5Packet?          // a Law 5 settings/state message
+  var lastTable: Law5TablePacket?      // a free-form table message
+  var hasMessage: Bool { lastPacket != nil || lastTable != nil }
   var lastSummary = ""
   var lastRawOffsetMs: Double?
   var lastFrameSignal: (quality: Double, snr: Double)?
@@ -103,7 +105,7 @@ private final class DecoderPump: @unchecked Sendable {
   /// Forgets everything received so the next Listen starts a brand new sync session.
   func resetSession() {
     cancelAll()
-    status = .idle; lastPacket = nil; lastSummary = ""; lastRawOffsetMs = nil; lastFrameSignal = nil
+    status = .idle; lastPacket = nil; lastTable = nil; lastSummary = ""; lastRawOffsetMs = nil; lastFrameSignal = nil
     failures = 0; errorText = nil; ackState = .none; ackConfirmed = nil
     previousRawOffset = nil; appliedOffsetMs = 0; awaitAck = nil
   }
@@ -134,32 +136,49 @@ private final class DecoderPump: @unchecked Sendable {
     }
     if Law5Packet.isAck(f.payload) { handleAck(f, entry: e, log: log); return }
     guard awaitAck == nil else { return }                       // waiting for an ACK: ignore stray data
-    guard let packet = Law5Packet(payload: f.payload) else {
-      if status != .decoded { status = .checksumFailed }
-      failures += 1; e.note = "bad packet/version"; log.add(e); return
+    var law5: Law5Packet?, table: Law5TablePacket?
+    let counter: UInt8, copyIndex: UInt8, copyCount: UInt8, senderClockMs: Int64
+    if Law5TablePacket.isTable(f.payload) {
+      guard let t = Law5TablePacket(payload: f.payload) else {
+        if status != .decoded { status = .checksumFailed }
+        failures += 1; e.note = "bad table packet"; log.add(e); return
+      }
+      table = t; counter = t.counter; copyIndex = t.copyIndex; copyCount = t.copyCount; senderClockMs = t.senderClockMs
+    } else {
+      guard let packet = Law5Packet(payload: f.payload) else {
+        if status != .decoded { status = .checksumFailed }
+        failures += 1; e.note = "bad packet/version"; log.add(e); return
+      }
+      law5 = packet; counter = packet.counter; copyIndex = packet.copyIndex; copyCount = packet.copyCount
+      senderClockMs = packet.senderClockMs
     }
     // Later copies of a message we already have: only use them to learn when the sender is finished.
-    if let p = pending, p.counter == packet.counter {
-      if ackState == .scheduled, packet.copyIndex + 1 >= packet.copyCount { scheduleAck(after: 0.5) }
+    if let p = pending, p.counter == counter {
+      if ackState == .scheduled, copyIndex + 1 >= copyCount { scheduleAck(after: 0.5) }
       return
     }
-    let raw = f.preambleStartMs - Double(packet.senderClockMs)    // receiver − sender
+    let raw = f.preambleStartMs - Double(senderClockMs)    // receiver − sender
     let applied = settings.calibrationEnabled ? raw : 0
     e.offsetBeforeMs = raw; e.offsetAfterMs = raw - applied
     if let p = previousRawOffset { e.jitterMs = raw - p }
     previousRawOffset = raw
     appliedOffsetMs = applied; lastRawOffsetMs = raw
-    lastPacket = packet; lastFrameSignal = (Double(f.signalQuality) * 100, Double(f.snrDb))
-    lastSummary = "\(Law5Format.format(id: packet.formatID)?.name ?? "?") #\(packet.counter)"
-    e.note = "#\(packet.counter) copy \(packet.copyIndex + 1)/\(packet.copyCount)"
+    lastPacket = law5; lastTable = table
+    lastFrameSignal = (Double(f.signalQuality) * 100, Double(f.snrDb))
+    if let packet = law5 {
+      lastSummary = "\(Law5Format.format(id: packet.formatID)?.name ?? "?") #\(packet.counter)"
+    } else if let t = table {
+      lastSummary = "Table #\(t.counter) · \(t.rows.count) rows"
+    }
+    e.note = "#\(counter) copy \(copyIndex + 1)/\(copyCount)" + (table != nil ? " table" : "")
     log.add(e)
     status = .decoded; decodedTick += 1
 
     // Handshake: echo the frame CRC once the sender has finished its remaining copies.
     let n = f.rawBytes.count
-    pending = (packet.counter, (UInt16(f.rawBytes[n - 2]) << 8) | UInt16(f.rawBytes[n - 1]))
+    pending = (counter, (UInt16(f.rawBytes[n - 2]) << 8) | UInt16(f.rawBytes[n - 1]))
     ackState = .scheduled
-    let remaining = Int(packet.copyCount) - 1 - Int(packet.copyIndex)
+    let remaining = Int(copyCount) - 1 - Int(copyIndex)
     let c = settings.config
     let stride = c.airtimeSeconds(forFrameBytes: n) + (c.r2Style ? 0.24 : 0) + c.gapMs / 1000
     scheduleAck(after: remaining <= 0 ? 0.5 : Double(remaining) * stride + 0.8)

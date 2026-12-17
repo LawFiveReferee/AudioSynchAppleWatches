@@ -1,10 +1,18 @@
 # AudioSynch Apple Watches — Changelog
 (formerly "Law5 Audio Sync Prototype")
 
-**Version:** 0.2.6  **Build:** 1 (uploaded to TestFlight 2026-12-17)
+**Version:** 0.3.0  **Build:** 1 (not yet uploaded; 0.2.6 build 1 is in TestFlight)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** https://github.com/LawFiveReferee/AudioSynchAppleWatches
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.3.0 (build 1) — 2026-12-17
+- **Custom data tables.** The iPhone app is now a table editor: each table is a list of rows with a label (column 1) and a value (column 2). Row types: text, count-up timer, count-down timer. Tables sync to the paired watch with WatchConnectivity. The watch's Send screen has a Table picker; the receiving watch shows the sender's labels and values.
+- Two built-in tables: **Law 5 Referee (default)**, which keeps the existing compact Law 5 settings and match-state encoding, and **Demo: variety of data**.
+- Timer screen for tables: the first timer row is the main clock, the second timer row is the secondary clock. With no timer rows the main clock shows the time of day and the secondary line shows the date. Remaining rows are listed below.
+- New packet type for tables (`Shared/Modem/Law5TablePacket.swift`, flag bit 2): text rows plus timer rows whose running anchors are shifted by the measured clock offset on receipt, just as the Law 5 match state is. Maximum payload raised from 90 to 200 bytes; up to 40 rows. Airtime is about 0.12 s per byte per copy at the default 30 ms symbols, so the editor shows the size and the time per copy.
+- Modem sources moved to `Shared/Modem/` and now build into both the iPhone and watch apps, along with the shared table model (`Shared/DataTable.swift`) and sync (`Shared/TableSync.swift`).
+- Mac loopback: table frames of 85 B and 159 B decoded 2 of 2 copies, clean and with noise. Table sync between a real iPhone and watch, and table transmission between two real watches, are not tested yet. The iPhone UI was compiled but not viewed in the simulator.
 
 ## 0.2.6 (build 1) — 2026-12-17
 - Renamed the app to "AudioSynch Apple Watches" (display name on the watch and iPhone, home title "AudioSynch", iPhone splash, log header, changelog, manifest file name). Bundle IDs and internal target names are unchanged so the TestFlight app record keeps working.
