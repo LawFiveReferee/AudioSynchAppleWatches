@@ -1,7 +1,7 @@
 # AudioSync Apple Watches — Changelog
 (formerly "AudioSynch Apple Watches" and "Law5 Audio Sync Prototype")
 
-**Version:** 0.3.8  **Build:** 1 (not yet uploaded; 0.3.4 build 1 is in TestFlight)
+**Version:** 0.3.8  **Build:** 1 (uploaded to TestFlight 2026-12-17; includes everything since 0.3.4)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** https://github.com/LawFiveReferee/AudioSynchAppleWatches (still has the old spelling; rename pending in GitHub settings)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
