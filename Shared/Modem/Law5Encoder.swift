@@ -175,7 +175,7 @@ public enum Law5Encoder {
     var phase = 0.0
     for i in 0..<n {
       let u = Double(i) / Double(n), t = Double(i) / sr
-      let f = (1400 + 2300 * pow(u, 1.6) + 220 * sin(2 * Double.pi * 16 * t)) * (config.baseFrequency / 1200)
+      let f = (1400 + 2300 * pow(u, 1.6) + 220 * sin(2 * Double.pi * 16 * t))
       phase += 2 * Double.pi * f / sr
       let env = sin(Double.pi * u)
       out[i] = Float(amp * env * (sin(phase) + 0.2 * sin(2 * phase)))

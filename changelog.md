@@ -1,10 +1,13 @@
 # AudioSynch Apple Watches — Changelog
 (formerly "Law5 Audio Sync Prototype")
 
-**Version:** 0.3.3  **Build:** 1 (not yet uploaded; 0.2.6 build 1 is in TestFlight)
+**Version:** 0.3.4  **Build:** 1 (not yet uploaded; 0.2.6 build 1 is in TestFlight)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** https://github.com/LawFiveReferee/AudioSynchAppleWatches
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.3.4 (build 1) — 2026-12-17
+- Removed the Pitch (Octave lower) setting added in 0.3.2, because the listening watch cannot tell which pitch the sender used (it would have to run two decoders at once, doubling the decoding work and battery use), so both watches had to be set the same by hand. The octave-lower R2 filler tones from 0.3.3 stay. Start tone range is back to 800–2000 Hz, and the octave-lower sample file is deleted. Settings saved by 0.3.2 or 0.3.3 builds that chose Octave lower were never uploaded to TestFlight.
 
 ## 0.3.3 (build 1) — 2026-12-17
 - The whistles and clicks that fill the pauses are an octave lower than in 0.3.1: the whistle sweeps about 228–480 Hz (was 456–960 Hz) and the click pings are 900–1800 Hz (was 1800–3600 Hz). They no longer move with the Pitch setting, so they stay in that range whether the data tones are Normal or Octave lower. The watch speaker is weak below about 300 Hz, so the whistle may sound thin or quiet on a real watch.
