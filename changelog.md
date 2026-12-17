@@ -1,9 +1,12 @@
 # Law5 Audio Sync Prototype — Changelog
 
-**Version:** 0.2.0  **Build:** 1 (not yet uploaded; 0.1.1 builds 1 and 2 are in TestFlight)
+**Version:** 0.2.1  **Build:** 1 (not yet uploaded; 0.2.0 build 1 is in TestFlight)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** none yet (no remote configured)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.2.1 (build 1) — 2026-12-16
+- iPhone splash screen shows "Version x (build n)" and "Built <date, time>". The build time comes from a new "Stamp Build Date" run-script phase on the iPhone target that writes `BuildInfo.plist` into the app (UTC, shown in local time); `ENABLE_USER_SCRIPT_SANDBOXING` is off for that target.
 
 ## 0.2.0 (build 1) — 2026-12-16
 - **Confirmation handshake.** Every copy now carries its index and the copy count (protocol version 2). After the sender's last copy the receiving watch plays a short ACK (message counter + CRC-16 of the frame it decoded, ~4 s) and the sender listens for it immediately after its own burst ends. The Send screen shows "Listening for confirmation…", then "Confirmed by receiver" (counter and CRC both match a copy it sent) or "No confirmation" after 14 s. The receiver keeps listening for the remaining copies so the ACK never collides with the sender's audio. The Accept screen still appears at once; the ACK means "received intact", not "accepted".

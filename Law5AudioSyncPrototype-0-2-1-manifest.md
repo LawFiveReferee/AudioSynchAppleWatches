@@ -45,4 +45,4 @@ VStack, spacing 6, centered, width = full:
 Calibration toggle; steppers (bits/symbol 2–4, tone spacing 50–300 Hz, symbol 25–150 ms, start tone 800–2000 Hz, repeats 1–5); volume slider 0.1–1 with speaker icons; summary (net bit/s, band, airtime per copy); Reset button.
 
 ## iPhone companion (build 3) — `iPhoneApp/iPhoneApp.swift`
-Single screen, VStack spacing 12, centered, padding 16 (dynamic): SF Symbol `applewatch.radiowaves.left.and.right` 56 pt (≈56×56, tint), title "Law5 Audio Sync" (title2 bold), secondary multi-line text explaining the app runs on Apple Watch. Exists only so TestFlight can deliver the watch app.
+Single screen, VStack spacing 12, centered, padding 16 (dynamic): SF Symbol `applewatch.radiowaves.left.and.right` 56 pt (≈56×56, tint), title "Law5 Audio Sync" (title2 bold), secondary multi-line text explaining the app runs on Apple Watch, then (footnote, secondary, 8 pt above) two centered lines: "Version x (build n)" and "Built <abbreviated date, time>". Exists only so TestFlight can deliver the watch app.
