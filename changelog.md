@@ -1,10 +1,15 @@
 # AudioSync Apple Watches — Changelog
 (formerly "AudioSynch Apple Watches" and "Law5 Audio Sync Prototype")
 
-**Version:** 0.3.6  **Build:** 1 (not yet uploaded; 0.3.4 build 1 is in TestFlight)
+**Version:** 0.3.7  **Build:** 1 (not yet uploaded; 0.3.4 build 1 is in TestFlight)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** https://github.com/LawFiveReferee/AudioSynchAppleWatches (still has the old spelling; rename pending in GitHub settings)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.3.7 (build 1) — 2026-12-17
+- New handshake-complete sound, built from tones on the watch (`Shared/Modem/Law5R2Sound.swift`, no audio file): about 1.8 s of rapid R2-style chirps and chords followed by a 0.7 s arching whistle (1600 → 2200 → 1600 Hz). Both were modelled on a reference recording of R2-D2 sounds: the code is a score of 38 tones (277 breakpoints) traced from that recording's strongest tones; the whistle follows its measured pitch and volume curve.
+- Settings > Modem: **Confirm sound** (R2 code + whistle, the new default, or Whistle only, the 0.3.1 sound) and **Preview confirm sound**.
+- Both watches play the chosen sound only after their microphones are off (sender after hearing the confirmation, receiver after hearing the closing signal), so it cannot disturb decoding.
 
 ## 0.3.6 (build 1) — 2026-12-17
 - The silent-mode check scale now matches the modem's own tones. It is a C-major do-re-mi scale that keeps going through each octave, from the scale note nearest the lowest tone to the one nearest the highest. With the default settings (1200–3450 Hz) that is D6 up to A7: 12 notes, 1175–3520 Hz, about 3 s. It follows the Start tone, Tone spacing and Bits/symbol settings. It was C5–C6 (523–1047 Hz). The Log's "Sound test" entry records the note count and range.

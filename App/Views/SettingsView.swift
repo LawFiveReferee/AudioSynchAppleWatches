@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
   @Environment(AppSettings.self) private var settings
+  @Environment(ScaleTone.self) private var tone
 
   var body: some View {
     @Bindable var s = settings
@@ -30,6 +31,15 @@ struct SettingsView: View {
         }
         setting(help: "On: tones slide into each other with a little warble and a rising chirp after each copy, like a droid. Pauses are filled with low whistles (long) and clicks (short), and a confirmed handshake ends with a happy whistle on both watches. Sound only; the data is the same.") {
           Toggle("R2-style sound", isOn: $s.config.r2Style)
+        }
+        setting(help: "The sound both watches play when a handshake completes. R2 code + whistle is a burst of rapid R2-style chirps ending in a long whistle (about 2.5 s). Whistle only is the shorter swoop and chirps.") {
+          Picker("Confirm sound", selection: $s.confirmSound) {
+            ForEach(AppSettings.ConfirmSound.allCases) { Text($0.rawValue).tag($0) }
+          }
+        }
+        setting(help: "Plays the confirm sound now, so you can hear it without a handshake.") {
+          Button("Preview confirm sound", systemImage: "play.fill") { Task { await tone.playAndWait(settings.confirmSamples()) } }
+            .disabled(tone.playing)
         }
         setting(help: "Loudness of the generated sound (\(Int(s.config.volume * 100))%). The watch's own volume must also be up.") {
           Slider(value: $s.config.volume, in: 0.1...1) { Text("Volume") }

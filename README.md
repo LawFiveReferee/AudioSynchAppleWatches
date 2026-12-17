@@ -13,7 +13,7 @@ It is a watchOS app with a minimal iPhone companion app, distributed through Tes
 - **Payload.** A format ID, a list of only the settings that differ from that format's defaults, an optional match state (period, period start, stoppage), a message counter and a protocol version.
 - **Clock sync.** The sender stamps its clock into each copy at the start of its preamble. The receiver measures when that preamble arrived and computes a clock offset, which can be switched on or off in Settings. The timer is anchored to wall-clock times rather than counting, so elapsed time is always `now − period start`.
 - **Confirmation.** After the last copy, the receiving watch plays back the message counter and CRC. The sending watch listens right after its own burst and shows "Confirmed by receiver" when they match. The sender then sends a short closing signal so the receiver knows its confirmation was heard (a three-way handshake), and both watches play the confirmation whistle.
-- **Sound.** An optional R2-D2-style sound (glides, vibrato, a flourish after each copy, low whistles in the long pauses and clicks in the short ones). A confirmed handshake ends with a distinctive happy whistle on both watches. The Send screen also has a do-re-mi scale button to check that Silent Mode is off, because watchOS cannot report it.
+- **Sound.** An optional R2-D2-style sound (glides, vibrato, a flourish after each copy, low whistles in the long pauses and clicks in the short ones). A confirmed handshake ends with a burst of rapid R2-style chirps and a long whistle on both watches (or a shorter whistle, selectable in Settings). The Send screen also has a do-re-mi scale button to check that Silent Mode is off, because watchOS cannot report it.
 
 ## Data tables
 

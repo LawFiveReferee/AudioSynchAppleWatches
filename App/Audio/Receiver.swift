@@ -209,8 +209,8 @@ private final class DecoderPump: @unchecked Sendable {
       guard let fw = awaitFinal, ack.counter == fw.counter, ack.crcEcho == fw.crc else { return }
       e.kind = "Receive Final"; e.note = "#\(ack.counter) handshake complete"; log.add(e)
       awaitFinal = nil; timeoutTask?.cancel(); ackState = .complete; stop()
-      let volume = settings?.config.volume ?? 0.8
-      Task { @MainActor [weak self] in await self?.fx.playAndWait(Law5Encoder.confirmFanfare(volume: volume)) }
+      let samples = settings?.confirmSamples() ?? Law5Encoder.confirmFanfare(volume: 0.8)
+      Task { @MainActor [weak self] in await self?.fx.playAndWait(samples) }
       return
     }
     guard let want = awaitAck else { return }                   // stray ACK
@@ -265,7 +265,7 @@ private final class DecoderPump: @unchecked Sendable {
       await self.ackTx.transmit(config: cfg, label: "Send Final", trigger: "handshake confirmed") { _, _ in fin.serialize() }
       guard !Task.isCancelled else { return }
       self.log?.add(LogEntry(kind: "Handshake complete", bytes: 0, checksumOK: true, note: "#\(counter) confirmed, closing signal sent"))
-      await self.fx.playAndWait(Law5Encoder.confirmFanfare(volume: c.volume))
+      await self.fx.playAndWait(settings.confirmSamples())
     }
   }
 }

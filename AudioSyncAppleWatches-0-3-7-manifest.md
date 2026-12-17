@@ -99,3 +99,6 @@ Single screen, VStack spacing 12, centered, padding 16 (dynamic): SF Symbol `app
 
 ## Changes in v0.3.6
 - Send, silent-mode button: no layout change; the scale it plays now follows the modem's tone range (see changelog).
+
+## Changes in v0.3.7
+- Settings, Modem section, after "R2-style sound": "Confirm sound" (Picker: R2 code + whistle / Whistle only, caption description) and a "Preview confirm sound" button (play icon, full-width row) that plays the selected sound on the spot.
