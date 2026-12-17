@@ -1,9 +1,20 @@
 # Law5 Audio Sync Prototype — Changelog
 
-**Version:** 0.1.1  **Build:** 2 uploaded, 3 pending (TestFlight shows 0.1.1 (1); App Store Connect restarts build numbers for each new version)
+**Version:** 0.2.0  **Build:** 1 (not yet uploaded; 0.1.1 builds 1 and 2 are in TestFlight)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** none yet (no remote configured)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.2.0 (build 1) — 2026-12-16
+- **Confirmation handshake.** Every copy now carries its index and the copy count (protocol version 2). After the sender's last copy the receiving watch plays a short ACK (message counter + CRC-16 of the frame it decoded, ~4 s) and the sender listens for it immediately after its own burst ends. The Send screen shows "Listening for confirmation…", then "Confirmed by receiver" (counter and CRC both match a copy it sent) or "No confirmation" after 14 s. The receiver keeps listening for the remaining copies so the ACK never collides with the sender's audio. The Accept screen still appears at once; the ACK means "received intact", not "accepted".
+- Settings: stepper rows replaced by compact − / + rows (watchOS Steppers ignored the font size) and text size capped at Small for the screen, so large system text sizes no longer blow it up.
+- Home: version/build line has no extra padding.
+- Mac loopback: 30/30 data + ACK round trips (clean and noisy) with matching CRC and copy indices.
+
+## 0.1.1 (build 2) — 2026-12-16
+- "R2-style sound" option (default on): phase-continuous glides between tones, light vibrato, a second harmonic, and a rising chirp after each copy. Decoder analyses the middle 60% of each symbol (was 70%). Mac loopback: 96/96 bursts decoded. Sample: `Samples/Law5-R2-style-sample.wav`.
+- Settings screen: smaller text for the Modem section plus a description under each setting. Home screen shows version and build.
+- Saved modem settings reset once because the settings format gained a field.
 
 ## 0.1.1 (build 1) — 2026-12-16
 - New default Send scenario "Full data set (max)": every settings field changed and full match state, for a maximum-size payload.
