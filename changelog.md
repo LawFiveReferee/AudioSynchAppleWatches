@@ -1,10 +1,15 @@
 # AudioSynch Apple Watches — Changelog
 (formerly "Law5 Audio Sync Prototype")
 
-**Version:** 0.3.2  **Build:** 1 (not yet uploaded; 0.2.6 build 1 is in TestFlight)
+**Version:** 0.3.3  **Build:** 1 (not yet uploaded; 0.2.6 build 1 is in TestFlight)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** https://github.com/LawFiveReferee/AudioSynchAppleWatches
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.3.3 (build 1) — 2026-12-17
+- The whistles and clicks that fill the pauses are an octave lower than in 0.3.1: the whistle sweeps about 228–480 Hz (was 456–960 Hz) and the click pings are 900–1800 Hz (was 1800–3600 Hz). They no longer move with the Pitch setting, so they stay in that range whether the data tones are Normal or Octave lower. The watch speaker is weak below about 300 Hz, so the whistle may sound thin or quiet on a real watch.
+- Mac loopback re-run: 30 of 30 three-step handshakes and 90 of 90 data copies; the Octave lower data pitch at 40 ms symbols still decodes 12 of 12 at every noise level, the same as Normal.
+- Samples regenerated: `Samples/Law5-R2-style-sample.wav` (Normal data tones) and `Samples/Law5-R2-style-sample-octave-lower.wav`, both with the new filler.
 
 ## 0.3.2 (build 1) — 2026-12-17
 - Settings > Modem > **Pitch: Octave lower** (default stays Normal). It sets the start tone to 600 Hz and the tone spacing to 75 Hz, halves the chirp pitch, and stretches symbols to at least 40 ms; going back to Normal restores 1200 Hz, 150 Hz and 30 ms. Mac loopback: at 30 ms the half-spaced tones cannot be told apart (0 of 12 decoded), at 40 ms and 50 ms 12 of 12 decoded, clean and noisy. A message takes about a third longer. Both watches must use the same pitch. The watch speaker is weaker at the bottom of this range, so real-watch range needs testing. Listen: `Samples/Law5-R2-style-sample-octave-lower.wav`.

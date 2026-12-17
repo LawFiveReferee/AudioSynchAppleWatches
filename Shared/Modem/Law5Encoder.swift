@@ -96,10 +96,11 @@ public enum Law5Encoder {
                                        : clicks(samples: n, config: config, seed: seed)
   }
 
-  /// A low, warbling "wheeoo". Even seeds rise then fall, odd seeds fall then rise.
+  /// A very low, warbling "wheeoo" (228-480 Hz). Even seeds rise then fall, odd seeds fall then rise.
   static func whistle(samples n: Int, config: Law5ModemConfig, seed: Int) -> [Float] {
     let sr = sampleRate
-    let lo = max(300, config.baseFrequency * 0.38), hi = max(lo + 250, config.baseFrequency * 0.80)
+    // An octave below the original whistle (456-960 Hz), whatever pitch the data tones use.
+    let lo = 228.0, hi = 480.0
     let amp = Double(max(0, min(1, config.volume))) * 0.5
     var out = [Float](repeating: 0, count: n)
     var phase = 0.0
@@ -126,7 +127,7 @@ public enum Law5Encoder {
     for c in 0..<count {
       let start = Int(0.01 * sr) + c * max(1, usable / count)
       let len = Int(0.006 * sr)
-      let pitch = 1800 + 900 * Double((c + seed) % 3)
+      let pitch = 900 + 450 * Double((c + seed) % 3)
       var prev = 0.0
       for k in 0..<len where start + k < n {
         let t = Double(k) / sr
