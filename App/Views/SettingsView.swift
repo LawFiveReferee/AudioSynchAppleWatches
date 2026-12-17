@@ -26,8 +26,11 @@ struct SettingsView: View {
         setting(help: "Lowest tone frequency. The other tones step up from here by the tone spacing. Keep the top of the band under about 4 kHz.") {
           StepRow(title: "Start tone", value: $s.config.baseFrequency, range: 800...2000, step: 100, unit: " Hz")
         }
-        setting(help: "Copies of the message sent back to back. The receiver uses the first good copy. More is more reliable but takes longer.") {
+        setting(help: "Copies of the message sent back to back in each attempt. 1 is best: if the receiver reports a checksum error or does not answer, the watch simply sends again.") {
           StepRow(title: "Repeats", value: Binding(get: { Double(s.config.repeats) }, set: { s.config.repeats = Int($0) }), range: 1...5, step: 1, unit: "")
+        }
+        setting(help: "Most times the message is sent while waiting for the receiver to confirm it. Resending stops as soon as the confirmation arrives. Raise it if the field is noisy.") {
+          StepRow(title: "Attempts", value: Binding(get: { Double(s.maxAttempts) }, set: { s.maxAttempts = Int($0) }), range: 1...8, step: 1, unit: "")
         }
         setting(help: "On: tones slide into each other with a little warble and a rising chirp after each copy, like a droid. Pauses are filled with low whistles (long) and clicks (short), and a confirmed handshake ends with a happy whistle on both watches. Sound only; the data is the same.") {
           Toggle("R2-style sound", isOn: $s.config.r2Style)

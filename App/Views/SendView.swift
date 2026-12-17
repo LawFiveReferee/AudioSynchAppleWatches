@@ -16,6 +16,8 @@ struct SendView: View {
   @AppStorage("pausedStoppage") private var pausedStoppage = false
   @AppStorage("demoDelta") private var demoDelta = false
   @State private var sentPacket: Law5Packet?
+  @State private var sendTask: Task<Void, Never>?
+  @State private var sending = false
 
   private var scenario: Scenario { Scenario(rawValue: scenarioRaw) ?? .full }
   private var table: DataTable { store.table(id: tableID) }
@@ -26,8 +28,12 @@ struct SendView: View {
   var body: some View {
     List {
       Section {
-        Button(busy ? "Transmitting…" : "Transmit", systemImage: "waveform") { transmit() }
-          .disabled(busy || tone.playing || tableBlocked || (table.isLaw5 && scenario == .live && !timer.active))
+        if sending {
+          Button("Stop Sending", systemImage: "stop.fill", role: .destructive) { stopSending() }
+        } else {
+          Button(busy ? "Transmitting…" : "Transmit", systemImage: "waveform") { transmit() }
+            .disabled(busy || tone.playing || tableBlocked || (table.isLaw5 && scenario == .live && !timer.active))
+        }
         if timer.active {
           Button("Open Timer", systemImage: "timer") { path.append(.timer) }
         }
@@ -60,7 +66,7 @@ struct SendView: View {
       // Confirmation heard: this watch's timer is already running from what it sent, so show it.
       if confirmed == true, timer.active, path.last != .timer { path.append(.timer) }
     }
-    .onDisappear { tx.cancel(); rx.leave(); tone.stop() }
+    .onDisappear { sendTask?.cancel(); sending = false; tx.cancel(); rx.leave(); tone.stop() }
   }
 
   @ViewBuilder private var tableInfo: some View {
@@ -82,6 +88,7 @@ struct SendView: View {
       ProgressView(value: tx.progress)
       Text("\(tx.bytesSent) / \(tx.totalBytes) bytes").monospacedDigit().font(.footnote)
       Text(String(format: "Airtime %.1f s · %d×", tx.airtime, settings.config.repeats)).font(.footnote).foregroundStyle(.secondary)
+      if rx.sendAttempt > 1 { Text("Attempt \(rx.sendAttempt) of \(rx.sendAttemptsMax)").font(.footnote).foregroundStyle(.orange) }
       if tx.status == .done {
         Label("Sent", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
         confirmationRow
@@ -95,9 +102,10 @@ struct SendView: View {
     if rx.ackConfirmed == true {
       Label("Confirmed by receiver", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
     } else if rx.ackConfirmed == false {
-      Label("No confirmation. Send again.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+      Label("No confirmation after \(rx.sendAttempt) attempt\(rx.sendAttempt == 1 ? "" : "s"). Send again.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+      if !rx.lastAttemptNote.isEmpty { Text("Last attempt: \(rx.lastAttemptNote)").font(.footnote).foregroundStyle(.secondary) }
     } else {
-      HStack { ProgressView(); Text("Listening for confirmation…").font(.footnote) }
+      HStack { ProgressView(); Text(rx.ackAttemptFailed ? "Sending again…" : "Listening for confirmation…").font(.footnote) }
       LevelMeter(level: rx.level)
     }
   }
@@ -114,16 +122,10 @@ struct SendView: View {
     rx.cancelAll(); rx.ackConfirmed = nil
     // The sender's own timers start from exactly what it sends.
     timer.loadTable(rows: rows, offsetMs: 0, received: false)
-    let cfg = settings.config
     let name = table.name
-    Task {
-      await tx.transmit(config: cfg, trigger: "Transmit button (table: \(name))") { copy, stamp in
-        var p = packet; p.senderClockMs = stamp; p.copyIndex = UInt8(copy); p.copyCount = UInt8(cfg.repeats)
-        return p.serialize()
-      }
-      if tx.status == .done {
-        await rx.start(settings: settings, log: log, awaitAck: (packet.counter, tx.sentCRCs))
-      }
+    startAttempts(counter: packet.counter, trigger: "Transmit button (table: \(name))") { copy, stamp in
+      var p = packet; p.senderClockMs = stamp; p.copyIndex = UInt8(copy); p.copyCount = UInt8(settings.config.repeats)
+      return p.serialize()
     }
   }
 
@@ -138,16 +140,44 @@ struct SendView: View {
     rx.cancelAll(); rx.ackConfirmed = nil
     // The sender's own timer starts from exactly what it sends.
     if scenario != .live { timer.load(formatID: fid, settings: sett, state: state) }
-    let cfg = settings.config
-    Task {
-      await tx.transmit(config: cfg, trigger: "Transmit button (\(scenario.rawValue))") { copy, stamp in
-        var p = packet; p.senderClockMs = stamp; p.copyIndex = UInt8(copy); p.copyCount = UInt8(cfg.repeats)
-        return p.serialize()
-      }
-      // Handshake: as soon as our burst ends, listen for the receiver's checksum reply.
-      if tx.status == .done {
-        await rx.start(settings: settings, log: log, awaitAck: (packet.counter, tx.sentCRCs))
-      }
+    let scenarioName = scenario.rawValue
+    startAttempts(counter: packet.counter, trigger: "Transmit button (\(scenarioName))") { copy, stamp in
+      var p = packet; p.senderClockMs = stamp; p.copyIndex = UInt8(copy); p.copyCount = UInt8(settings.config.repeats)
+      return p.serialize()
     }
+  }
+
+  /// Sends the message, listens for the receiver's reply, and sends again (up to the attempt limit) when the
+  /// reply is an error report or does not arrive. A confirmed message is never sent again.
+  private func startAttempts(counter: UInt8, trigger: String, build: @escaping (Int, Int64) -> [UInt8]) {
+    sendTask?.cancel()
+    let cfg = settings.config
+    let maxAttempts = max(1, settings.maxAttempts)
+    rx.sendAttemptsMax = maxAttempts; rx.sendAttempt = 0; rx.lastAttemptNote = ""; rx.ackAttemptFailed = false
+    sending = true
+    sendTask = Task {
+      var crcs = Set<UInt16>()          // every copy's checksum, so a late reply to an earlier attempt still counts
+      var confirmed = false
+      for attempt in 1...maxAttempts {
+        rx.sendAttempt = attempt
+        await tx.transmit(config: cfg, trigger: attempt == 1 ? trigger : "\(trigger), attempt \(attempt)", build: build)
+        guard tx.status == .done, !Task.isCancelled else { break }
+        crcs.formUnion(tx.sentCRCs)
+        // Handshake: as soon as our burst ends, listen for the receiver's checksum reply.
+        await rx.start(settings: settings, log: log, awaitAck: (counter, crcs), ackTimeout: cfg.repeats > 1 ? 14 : 9)
+        if rx.errorText != nil { break }
+        while rx.ackConfirmed == nil && !rx.ackAttemptFailed && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+        if rx.ackConfirmed == true { confirmed = true; break }
+        if Task.isCancelled { break }
+        log.add(LogEntry(kind: "Attempt failed", bytes: 0, checksumOK: false, note: "attempt \(attempt) of \(maxAttempts): \(rx.lastAttemptNote)"))
+      }
+      if !confirmed && !Task.isCancelled && tx.status == .done && rx.errorText == nil { rx.ackConfirmed = false; rx.stop() }
+      sending = false
+    }
+  }
+
+  private func stopSending() {
+    sendTask?.cancel(); sending = false
+    tx.cancel(); rx.cancelAll(); rx.sendAttempt = 0
   }
 }

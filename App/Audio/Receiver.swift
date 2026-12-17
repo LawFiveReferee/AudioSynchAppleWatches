@@ -12,7 +12,7 @@ private final class DecoderPump: @unchecked Sendable {
 /// is set, for the confirmation of something this watch just sent.
 @Observable final class Receiver {
   enum Status: String { case idle = "Idle", waiting = "Waiting", receiving = "Receiving", decoded = "Decoded", checksumFailed = "Checksum failed" }
-  enum AckState: String { case none = "—", scheduled = "Waiting for sender to finish", sending = "Sending confirmation…", sent = "Confirmation sent", awaitingFinal = "Waiting for sender's final signal", complete = "Handshake complete", failed = "Confirmation failed" }
+  enum AckState: String { case none = "—", scheduled = "Waiting for sender to finish", sending = "Sending confirmation…", sent = "Confirmation sent", awaitingFinal = "Waiting for sender's final signal", complete = "Handshake complete", reportedError = "Reported a checksum error", failed = "Confirmation failed" }
 
   var status: Status = .idle
   var level: Double = 0                // 0...1 meter
@@ -26,7 +26,11 @@ private final class DecoderPump: @unchecked Sendable {
   var errorText: String?
   var decodedTick = 0                  // increments on each successful decode (drives navigation)
   var ackState: AckState = .none       // receiver side of the handshake
-  var ackConfirmed: Bool?              // sender side: nil = still waiting, true = confirmed, false = timed out
+  var ackConfirmed: Bool?              // sender side: nil = still waiting, true = confirmed, false = every attempt failed
+  var ackAttemptFailed = false         // sender side: this attempt got no reply or an error report
+  var lastAttemptNote = ""             // why the last attempt failed
+  var sendAttempt = 0                  // sender side: which attempt is under way (0 = none)
+  var sendAttemptsMax = 5
 
   private var engine: AVAudioEngine?
   private var pump: DecoderPump?
@@ -41,6 +45,7 @@ private final class DecoderPump: @unchecked Sendable {
   private var pending: (counter: UInt8, crc: UInt16)?
   private var ackTask: Task<Void, Never>?
   private var timeoutTask: Task<Void, Never>?
+  private var nackTask: Task<Void, Never>?
   private let ackTx = Transmitter()
   private(set) var appliedOffsetMs: Double = 0
 
@@ -50,9 +55,9 @@ private final class DecoderPump: @unchecked Sendable {
   /// WHISTLE DETECTOR HOOK: pause the whistle detector while listening here if it shares the mic.
   @MainActor
   func start(settings: AppSettings, log: AttemptLog, awaitAck: (counter: UInt8, crcs: Set<UInt16>)? = nil,
-             awaitFinal: (counter: UInt8, crc: UInt16)? = nil) async {
+             awaitFinal: (counter: UInt8, crc: UInt16)? = nil, ackTimeout: Double = 14) async {
     // Listening for the sender's closing signal must keep the state of the handshake that is under way.
-    if awaitFinal == nil { cancelAll() } else { stop() }
+    if awaitFinal == nil { cancelAll() } else { stop(); timeoutTask?.cancel() }
     self.settings = settings; self.log = log; self.awaitAck = awaitAck; self.awaitFinal = awaitFinal
     if awaitFinal == nil {
       errorText = nil; lastSummary = ""; failures = 0; ackState = .none
@@ -96,11 +101,12 @@ private final class DecoderPump: @unchecked Sendable {
         }
       }
       if awaitAck != nil {
+        ackAttemptFailed = false; lastAttemptNote = ""
         timeoutTask = Task { @MainActor [weak self] in
-          try? await Task.sleep(for: .seconds(14))
-          guard !Task.isCancelled, let self, self.ackConfirmed == nil else { return }
-          self.ackConfirmed = false
-          self.log?.add(LogEntry(kind: "ACK timeout", bytes: 0, checksumOK: false, note: "no confirmation in 14 s"))
+          try? await Task.sleep(for: .seconds(ackTimeout))
+          guard !Task.isCancelled, let self, self.ackConfirmed == nil, !self.ackAttemptFailed else { return }
+          self.ackAttemptFailed = true; self.lastAttemptNote = "no reply"
+          self.log?.add(LogEntry(kind: "ACK timeout", bytes: 0, checksumOK: false, note: "no confirmation in \(Int(ackTimeout)) s"))
           self.stop()
         }
       }
@@ -116,7 +122,7 @@ private final class DecoderPump: @unchecked Sendable {
 
   /// Stops everything, including any scheduled confirmation.
   func cancelAll() {
-    ackTask?.cancel(); timeoutTask?.cancel(); ackTx.cancel(); fx.stop()
+    ackTask?.cancel(); timeoutTask?.cancel(); nackTask?.cancel(); ackTx.cancel(); fx.stop()
     pending = nil; awaitFinal = nil; finalizing = false; stop()
   }
 
@@ -125,6 +131,7 @@ private final class DecoderPump: @unchecked Sendable {
     cancelAll()
     status = .idle; lastPacket = nil; lastTable = nil; lastSummary = ""; lastRawOffsetMs = nil; lastFrameSignal = nil
     failures = 0; errorText = nil; ackState = .none; ackConfirmed = nil; finalizing = false
+    ackAttemptFailed = false; lastAttemptNote = ""; sendAttempt = 0
     previousRawOffset = nil; appliedOffsetMs = 0; awaitAck = nil
   }
 
@@ -137,7 +144,7 @@ private final class DecoderPump: @unchecked Sendable {
     level = min(1, max(0, (db + 60) / 60))
     for ev in r.events {
       switch ev {
-      case .preambleDetected: if status != .decoded { status = .receiving }
+      case .preambleDetected: nackTask?.cancel(); if status != .decoded { status = .receiving }
       case .frame(let f): process(f, settings: settings, log: log)
       }
     }
@@ -150,7 +157,10 @@ private final class DecoderPump: @unchecked Sendable {
     guard f.crcOK else {
       if status != .decoded { status = .checksumFailed }
       failures += 1; e.note = "preamble \(Int(f.preambleScore * 100))%"
-      log.add(e); return
+      log.add(e)
+      // A clear preamble but a bad checksum: tell the sender right away so it resends instead of waiting.
+      if awaitAck == nil, awaitFinal == nil, pending == nil, f.preambleScore >= 0.6 { scheduleNack() }
+      return
     }
     if Law5Packet.isAck(f.payload) { handleAck(f, entry: e, log: log); return }
     guard awaitAck == nil else { return }                       // waiting for an ACK: ignore stray data
@@ -172,7 +182,14 @@ private final class DecoderPump: @unchecked Sendable {
     }
     // Later copies of a message we already have: only use them to learn when the sender is finished.
     if let p = pending, p.counter == counter {
-      if ackState == .scheduled, copyIndex + 1 >= copyCount { scheduleAck(after: 0.5) }
+      if copyIndex + 1 >= copyCount {
+        if ackState == .scheduled {
+          scheduleAck(after: 0.5)
+        } else if ackState == .sent || ackState == .awaitingFinal || ackState == .failed {
+          // The sender is sending the message again because it never heard our confirmation: confirm again.
+          ackState = .scheduled; scheduleAck(after: 0.5)
+        }
+      }
       return
     }
     let raw = f.preambleStartMs - Double(senderClockMs)    // receiver − sender
@@ -205,6 +222,13 @@ private final class DecoderPump: @unchecked Sendable {
   @MainActor private func handleAck(_ f: Law5Decoder.Frame, entry: LogEntry, log: AttemptLog) {
     var e = entry; e.kind = "Receive ACK"
     guard let ack = Law5Ack(payload: f.payload) else { return }
+    if ack.isError {                                            // the receiver saw our message but its checksum failed
+      guard awaitAck != nil, ackConfirmed != true, !ackAttemptFailed else { return }
+      e.kind = "Receive NACK"; e.note = "receiver reported a checksum error"; e.checksumOK = false; log.add(e)
+      lastAttemptNote = "receiver reported a checksum error"; ackAttemptFailed = true
+      timeoutTask?.cancel(); stop()
+      return
+    }
     if ack.isFinal {                                            // the sender heard our confirmation
       guard let fw = awaitFinal, ack.counter == fw.counter, ack.crcEcho == fw.crc else { return }
       e.kind = "Receive Final"; e.note = "#\(ack.counter) handshake complete"; log.add(e)
@@ -222,6 +246,26 @@ private final class DecoderPump: @unchecked Sendable {
     } else {
       e.note = "ACK mismatch #\(ack.counter)"; e.checksumOK = false; log.add(e)
     }
+  }
+
+  /// After a bad frame, wait to see whether another copy follows; if the channel stays quiet, report the error.
+  @MainActor private func scheduleNack() {
+    nackTask?.cancel()
+    nackTask = Task { @MainActor [weak self] in
+      try? await Task.sleep(for: .seconds(1.2))
+      guard !Task.isCancelled, let self, self.pending == nil, let settings = self.settings, let log = self.log else { return }
+      await self.sendNack(settings: settings, log: log)
+    }
+  }
+
+  @MainActor private func sendNack(settings: AppSettings, log: AttemptLog) async {
+    stop()                                                       // free the mic before the speaker plays
+    var cfg = settings.config; cfg.repeats = 1
+    let nack = Law5Ack(counter: 0, crcEcho: 0, isError: true)
+    await ackTx.transmit(config: cfg, label: "Send NACK", trigger: "checksum failed") { _, _ in nack.serialize() }
+    nackTask = nil                                               // start() cancels everything, including this task
+    await start(settings: settings, log: log)
+    ackState = .reportedError
   }
 
   @MainActor private func scheduleAck(after delay: Double) {

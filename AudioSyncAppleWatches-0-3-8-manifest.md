@@ -102,3 +102,8 @@ Single screen, VStack spacing 12, centered, padding 16 (dynamic): SF Symbol `app
 
 ## Changes in v0.3.7
 - Settings, Modem section, after "R2-style sound": "Confirm sound" (Picker: R2 code + whistle / Whistle only, caption description) and a "Preview confirm sound" button (play icon, full-width row) that plays the selected sound on the spot.
+
+## Changes in v0.3.8 — send once, resend until confirmed
+- Send: while a message is being sent or waiting for its reply, the first row is a red full-width "Stop Sending" button (stop icon) instead of Transmit. Under "Sent": footnote lines "Attempt n of N" (orange, from the second attempt), then either "Listening for confirmation…" / "Sending again…" (spinner + level meter), "Confirmed by receiver", or "No confirmation after n attempts. Send again." with a secondary "Last attempt: …" line.
+- Settings, Modem: Repeats default 1 (description rewritten) and a new "Attempts" stepper row (1–8, default 5) directly below it.
+- Listen: the confirmation status line can also read "Reported a checksum error".

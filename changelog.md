@@ -1,10 +1,16 @@
 # AudioSync Apple Watches — Changelog
 (formerly "AudioSynch Apple Watches" and "Law5 Audio Sync Prototype")
 
-**Version:** 0.3.7  **Build:** 1 (not yet uploaded; 0.3.4 build 1 is in TestFlight)
+**Version:** 0.3.8  **Build:** 1 (not yet uploaded; 0.3.4 build 1 is in TestFlight)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** https://github.com/LawFiveReferee/AudioSynchAppleWatches (still has the old spelling; rename pending in GitHub settings)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.3.8 (build 1) — 2026-12-17
+- **Send once, resend until confirmed.** A message is now sent as a single copy (Repeats default 1; an earlier saved setting of 2 is moved to 1 once). The sender listens right after the copy. If the receiver confirms, the closing signal is sent and the message is never sent again. If no confirmation arrives within 9 seconds, or the receiver reports an error, the sender sends the message again, up to **5 attempts** in total (new Settings > Modem > Attempts, 1–8). The Send screen shows "Attempt n of N", has a Stop Sending button, and reports "No confirmation after n attempts" if all fail. Leaving the Send screen stops sending.
+- **Checksum error report (NACK).** If the receiver sees a clear preamble but the checksum fails, and no further copy starts within 1.2 s, it plays a short error signal (a confirmation marked "error", flag bit 4). The sender stops waiting and resends immediately instead of timing out. The error signal is not sent when the receiver already has the message, nor for noise alone (preamble score under 0.6): in Mac tests, noise alone never produced a frame, and a frame spoiled by interference reported a preamble score of 0.98.
+- **Lost confirmation.** If the receiver already has a message and the same message arrives again, it confirms again (the sender evidently never heard the first confirmation). Replies to any earlier attempt still count, because the sender remembers the checksum of every copy it sent.
+- Mac tests: error signal decoded 30 of 30 (clean and noisy); three-step handshake still 30 of 30. The resend loop itself needs real watches: it relies on the microphone and speaker.
 
 ## 0.3.7 (build 1) — 2026-12-17
 - New handshake-complete sound, built from tones on the watch (`Shared/Modem/Law5R2Sound.swift`, no audio file): about 1.8 s of rapid R2-style chirps and chords followed by a 0.7 s arching whistle (1600 → 2200 → 1600 Hz). Both were modelled on a reference recording of R2-D2 sounds: the code is a score of 38 tones (277 breakpoints) traced from that recording's strongest tones; the whistle follows its measured pitch and volume curve.

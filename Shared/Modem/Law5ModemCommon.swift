@@ -11,7 +11,7 @@ public struct Law5ModemConfig: Codable, Equatable {
   public var toneSpacing: Double = 150         // Hz between adjacent tones
   public var bitsPerSymbol: Int = 4            // 2...4 -> 4/8/16 tones
   public var symbolMs: Double = 30             // symbol duration
-  public var repeats: Int = 2                  // copies sent back to back
+  public var repeats: Int = 1                  // copies sent back to back (a failed attempt is resent instead)
   public var volume: Float = 0.8               // 0...1 digital amplitude
   public var gapMs: Double = 400               // silence between copies
   public var detectThreshold: Float = 0.45     // preamble match score (0...1) to lock
