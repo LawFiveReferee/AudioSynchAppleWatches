@@ -1,6 +1,7 @@
 import SwiftUI
 
 enum Scenario: String, CaseIterable, Identifiable {
+  case full = "Full data set (max)"
   case pregame = "Pregame format only"
   case firstHalf = "In progress — 1st half"
   case stoppage = "In a stoppage"
@@ -13,6 +14,21 @@ enum Scenario: String, CaseIterable, Identifiable {
   func build(formatID: Int, settings: Law5Settings, timer: MatchTimer, nowMs: Double) -> (Law5Settings, Law5MatchState?) {
     let now = Int64(nowMs)
     switch self {
+    case .full:
+      // Every settings field differs from the format default and every state field is populated,
+      // so the payload is at its maximum size.
+      let base = Law5Format.format(id: formatID)?.defaults ?? settings
+      var s = base
+      s.halfLengthMin = base.halfLengthMin + 5
+      s.extraTimeLengthMin = base.extraTimeLengthMin + 5
+      s.halftimeLengthMin = base.halftimeLengthMin + 5
+      s.breakType = Law5BreakType(rawValue: (base.breakType.rawValue + 1) % 3) ?? .hydration
+      s.breakIntervalMin = base.breakIntervalMin + 7
+      s.stoppageMode = base.stoppageMode == .runningClock ? .pausedClock : .runningClock
+      s.secondHalfOverrideMin = base.halfLengthMin + 3
+      s.mustEndByMinutes = 21 * 60 + 30
+      return (s, Law5MatchState(phase: .secondHalf, periodStartMs: now - 12 * 60_000 - 34_500,
+                                stoppageAccumMs: 95_000, stoppageStartMs: now - 18_000, pausedAccumMs: 95_000))
     case .pregame: return (settings, nil)
     case .firstHalf:
       return (settings, Law5MatchState(phase: .firstHalf, periodStartMs: now - 17 * 60_000 - 42_300))

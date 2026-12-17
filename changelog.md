@@ -1,9 +1,13 @@
 # Law5 Audio Sync Prototype — Changelog
 
-**Version:** 0.1.0  **Build:** 3
+**Version:** 0.1.1  **Build:** 4
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** none yet (no remote configured)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.1.1 (build 4) — 2026-12-16
+- New default Send scenario "Full data set (max)": every settings field changed and full match state, for a maximum-size payload.
+- Default symbol length cut from 50 ms to 30 ms (about 6–7 s per copy) for close-range use. Saved Settings from before keep their old values until reset.
 
 ## 0.1.0 (build 3) — 2026-12-16
 - TestFlight delivery fix: converted from a watch-only app to a companion setup. Added a minimal iPhone app (`iPhoneApp/`, one explanatory screen) that embeds the watch app; watch Info.plist now uses `WKCompanionAppBundleIdentifier` instead of `WKWatchOnly`.

@@ -1,4 +1,4 @@
-# Law5 Audio Sync Prototype — UI Manifest (v0.1.0 build 1)
+# Law5 Audio Sync Prototype — UI Manifest (v0.1.1 build 4)
 
 Layout is dynamic SwiftUI. Coordinates are approximate for a 46 mm watch (≈208×248 pt, safe-area insets ≈ 8 pt sides, nav bar ≈ 32 pt at top). Rows in `List` are full width (x 0, w ≈ 208 minus list inset 8 each side → w ≈ 192), default row padding ≈ 8 pt vertical, height ≈ 44 pt unless noted.
 
@@ -12,6 +12,7 @@ Layout is dynamic SwiftUI. Coordinates are approximate for a 46 mm watch (≈208
 | Match Timer row | below, only when a timer is active | 192×44 | |
 
 ## Send — List
+- Default scenario is now "Full data set (max)": all 8 settings fields differ from the format default and the full match state (2nd half, active stoppage, accumulated stoppage and paused time) is sent. Format/stoppage/demo toggles are hidden for it except the Format picker.
 - Warnings (dynamic, footnote, yellow): volume low, route not speaker, mic denied; always a grey Silent-Mode note.
 - Section Scenario: Scenario picker, Format picker, "Paused-clock stoppage" toggle, "Demo settings delta" toggle (last three hidden for "Current timer (live)"). Each row 192×44.
 - Section: Transmit button (full-width row), then status: preparing text / ProgressView (192×~8) / "bytes sent / total" / airtime / "Sent" label.

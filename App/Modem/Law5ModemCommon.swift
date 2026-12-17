@@ -10,7 +10,7 @@ public struct Law5ModemConfig: Codable, Equatable {
   public var baseFrequency: Double = 1200      // Hz, tone 0
   public var toneSpacing: Double = 150         // Hz between adjacent tones
   public var bitsPerSymbol: Int = 4            // 2...4 -> 4/8/16 tones
-  public var symbolMs: Double = 50             // symbol duration
+  public var symbolMs: Double = 30             // symbol duration
   public var repeats: Int = 2                  // copies sent back to back
   public var volume: Float = 0.8               // 0...1 digital amplitude
   public var gapMs: Double = 400               // silence between copies

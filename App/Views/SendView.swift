@@ -7,13 +7,13 @@ struct SendView: View {
   @Environment(AttemptLog.self) private var log
   @Environment(Transmitter.self) private var tx
 
-  @AppStorage("scenario") private var scenarioRaw = Scenario.firstHalf.rawValue
+  @AppStorage("scenario") private var scenarioRaw = Scenario.full.rawValue
   @AppStorage("formatID") private var formatID = 0
   @AppStorage("pausedStoppage") private var pausedStoppage = false
   @AppStorage("demoDelta") private var demoDelta = false
   @State private var sentPacket: Law5Packet?
 
-  private var scenario: Scenario { Scenario(rawValue: scenarioRaw) ?? .firstHalf }
+  private var scenario: Scenario { Scenario(rawValue: scenarioRaw) ?? .full }
   private var busy: Bool { tx.status == .preparing || tx.status == .playing }
 
   var body: some View {
@@ -27,8 +27,10 @@ struct SendView: View {
           Picker("Format", selection: $formatID) {
             ForEach(Law5Format.all) { Text($0.name).tag($0.id) }
           }
-          Toggle("Paused-clock stoppage", isOn: $pausedStoppage)
-          Toggle("Demo settings delta", isOn: $demoDelta)
+          if scenario != .full {
+            Toggle("Paused-clock stoppage", isOn: $pausedStoppage)
+            Toggle("Demo settings delta", isOn: $demoDelta)
+          }
         }
       }
       Section {
