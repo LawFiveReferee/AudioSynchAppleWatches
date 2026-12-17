@@ -25,7 +25,7 @@ struct SplashView: View {
   var body: some View {
     VStack(spacing: 12) {
       Image(systemName: "applewatch.radiowaves.left.and.right").font(.system(size: 56)).foregroundStyle(.tint)
-      Text("Law5 Audio Sync").font(.title2.bold())
+      Text("AudioSynch Apple Watches").font(.title2.bold())
       Text("This is an experiment that runs on Apple Watch. Open the app on your watch.")
         .multilineTextAlignment(.center).foregroundStyle(.secondary)
       VStack(spacing: 2) {

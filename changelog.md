@@ -1,9 +1,14 @@
-# Law5 Audio Sync Prototype — Changelog
+# AudioSynch Apple Watches — Changelog
+(formerly "Law5 Audio Sync Prototype")
 
-**Version:** 0.2.5  **Build:** 1 (not yet uploaded; 0.2.4 build 1 is in TestFlight)
+**Version:** 0.2.6  **Build:** 1 (not yet uploaded; 0.2.4 build 1 is in TestFlight)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** none yet (no remote configured)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.2.6 (build 1) — 2026-12-17
+- Renamed the app to "AudioSynch Apple Watches" (display name on the watch and iPhone, home title "AudioSynch", iPhone splash, log header, changelog, manifest file name). Bundle IDs and internal target names are unchanged so the TestFlight app record keeps working.
+- Timer screen: the period name no longer sits in the navigation title. It is now the first item of the scrolling area, above the Stoppage indicator; the pinned header is only the clock.
 
 ## 0.2.5 (build 1) — 2026-12-17
 - Timer screen: the period name is now the screen title and the main clock is pinned at the top with the period length beside it ("12:41.0 / 40:00"), with minimal padding; the separate "of 45:00" line is gone. The clock turns orange during a stoppage.

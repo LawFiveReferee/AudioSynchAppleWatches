@@ -1,8 +1,8 @@
-# Law5 Audio Sync Prototype — UI Manifest (v0.2.5 build 1)
+# AudioSynch Apple Watches — UI Manifest (v0.2.6 build 1)
 
 Layout is dynamic SwiftUI. Coordinates are approximate for a 46 mm watch (≈208×248 pt, safe-area insets ≈ 8 pt sides, nav bar ≈ 32 pt at top). Rows in `List` are full width (x 0, w ≈ 208 minus list inset 8 each side → w ≈ 192), default row padding ≈ 8 pt vertical, height ≈ 44 pt unless noted.
 
-## Home (ContentView) — NavigationStack, List, title "Law5 Sync"
+## Home (ContentView) — NavigationStack, List, title "AudioSynch"
 | Object | Position | Size | Notes |
 |---|---|---|---|
 | Send row (speaker icon) | x8, y≈40 | 192×44 | NavigationLink |
@@ -66,3 +66,7 @@ Single screen, VStack spacing 12, centered, padding 16 (dynamic): SF Symbol `app
 - Scrolling area, centred column, spacing 4: "Stoppage" label when in stoppage (footnote), "Stoppage total m:ss.t" (footnote, updates every 0.1 s), stoppage mode (caption2), "offset applied" (caption2, received only), Start/End Stoppage (≈192×44), then the settings summary, then Reset Timer and New Session (≈192×44 each).
 - Settings summary (caption2, 6 pt side padding, label left secondary / value right): heading "Settings sent" or "Settings received", then Format, Half length, 2nd half, Halftime, Extra time, Break, Break every, Stoppage, Must end by.
 - Send: when the confirmation sound is heard the app switches to the Timer. Accept (Listen side) already switches to the Timer.
+
+## Changes in v0.2.6
+- Timer screen: navigation title is empty (nav bar shows only the back button and system time). The pinned header is just the clock with the period length beside it. The period name ("1st Half", headline, accent colour) is now the first item at the top of the scrolling area, above the "Stoppage" indicator.
+- Home title is now "AudioSynch". App name (home screen / iPhone / Info.plist display name): "AudioSynch Apple Watches". iPhone splash title: "AudioSynch Apple Watches".

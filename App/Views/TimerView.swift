@@ -13,6 +13,7 @@ struct TimerView: View {
       header
       ScrollView {
         VStack(spacing: 4) {
+          Text(timer.phase.label).font(.headline).foregroundStyle(.tint)
           TimelineView(.periodic(from: .now, by: 0.1)) { _ in
             let r = timer.reading(nowMs: Clock.nowMs)
             VStack(spacing: 2) {
@@ -40,7 +41,8 @@ struct TimerView: View {
         .frame(maxWidth: .infinity)
       }
     }
-    .navigationTitle(timer.phase.label)
+    .navigationTitle("")
+    .navigationBarTitleDisplayMode(.inline)
     .confirmationDialog("Restart this period at 0:00?", isPresented: $confirmReset, titleVisibility: .visible) {
       Button("Reset Timer", role: .destructive) { timer.reset(nowMs: Clock.nowMs) }
       Button("Cancel", role: .cancel) {}
