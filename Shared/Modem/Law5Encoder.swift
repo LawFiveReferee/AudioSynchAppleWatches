@@ -99,7 +99,7 @@ public enum Law5Encoder {
   /// A low, warbling "wheeoo". Even seeds rise then fall, odd seeds fall then rise.
   static func whistle(samples n: Int, config: Law5ModemConfig, seed: Int) -> [Float] {
     let sr = sampleRate
-    let lo = config.baseFrequency * 0.38, hi = config.baseFrequency * 0.80
+    let lo = max(300, config.baseFrequency * 0.38), hi = max(lo + 250, config.baseFrequency * 0.80)
     let amp = Double(max(0, min(1, config.volume))) * 0.5
     var out = [Float](repeating: 0, count: n)
     var phase = 0.0
@@ -174,7 +174,7 @@ public enum Law5Encoder {
     var phase = 0.0
     for i in 0..<n {
       let u = Double(i) / Double(n), t = Double(i) / sr
-      let f = 1400 + 2300 * pow(u, 1.6) + 220 * sin(2 * Double.pi * 16 * t)
+      let f = (1400 + 2300 * pow(u, 1.6) + 220 * sin(2 * Double.pi * 16 * t)) * (config.baseFrequency / 1200)
       phase += 2 * Double.pi * f / sr
       let env = sin(Double.pi * u)
       out[i] = Float(amp * env * (sin(phase) + 0.2 * sin(2 * phase)))

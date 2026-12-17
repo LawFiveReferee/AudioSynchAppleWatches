@@ -1,4 +1,4 @@
-# AudioSynch Apple Watches — UI Manifest (v0.3.1 build 1)
+# AudioSynch Apple Watches — UI Manifest (v0.3.2 build 1)
 
 Layout is dynamic SwiftUI. Coordinates are approximate for a 46 mm watch (≈208×248 pt, safe-area insets ≈ 8 pt sides, nav bar ≈ 32 pt at top). Rows in `List` are full width (x 0, w ≈ 208 minus list inset 8 each side → w ≈ 192), default row padding ≈ 8 pt vertical, height ≈ 44 pt unless noted.
 
@@ -87,3 +87,6 @@ Single screen, VStack spacing 12, centered, padding 16 (dynamic): SF Symbol `app
 ## Changes in v0.3.1 — sound
 - No layout changes. The Listen screen's confirmation status line (footnote, under the Listen status) can now also read "Waiting for sender's final signal" and "Handshake complete" (green).
 - Sound only: R2-style pauses and the handshake whistle (see changelog).
+
+## Changes in v0.3.2
+- Settings, Modem section: new first row "Pitch" (Picker, Normal / Octave lower, caption description beneath) above Bits/symbol. Start tone now goes down to 400 Hz.

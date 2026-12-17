@@ -1,10 +1,13 @@
 # AudioSynch Apple Watches — Changelog
 (formerly "Law5 Audio Sync Prototype")
 
-**Version:** 0.3.1  **Build:** 1 (not yet uploaded; 0.2.6 build 1 is in TestFlight)
+**Version:** 0.3.2  **Build:** 1 (not yet uploaded; 0.2.6 build 1 is in TestFlight)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** https://github.com/LawFiveReferee/AudioSynchAppleWatches
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.3.2 (build 1) — 2026-12-17
+- Settings > Modem > **Pitch: Octave lower** (default stays Normal). It sets the start tone to 600 Hz and the tone spacing to 75 Hz, halves the chirp pitch, and stretches symbols to at least 40 ms; going back to Normal restores 1200 Hz, 150 Hz and 30 ms. Mac loopback: at 30 ms the half-spaced tones cannot be told apart (0 of 12 decoded), at 40 ms and 50 ms 12 of 12 decoded, clean and noisy. A message takes about a third longer. Both watches must use the same pitch. The watch speaker is weaker at the bottom of this range, so real-watch range needs testing. Listen: `Samples/Law5-R2-style-sample-octave-lower.wav`.
 
 ## 0.3.1 (build 1) — 2026-12-17
 - **R2 pauses.** With "R2-style sound" on, silent pauses are filled: a pause of 0.25 s or more gets a low, warbling whistle (below the modem band, so the decoder ignores it), and a shorter pause gets a few dry clicks. This covers the lead-in before the first copy (now a 0.6 s whistle), the gap between copies (a whistle at the default 400 ms) and the tail after the last copy (clicks). Whistle direction alternates between copies.
