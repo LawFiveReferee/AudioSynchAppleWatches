@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TimerView: View {
   @Environment(MatchTimer.self) private var timer
+  @State private var confirmReset = false
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 0.1)) { ctx in
@@ -27,11 +28,16 @@ struct TimerView: View {
                    systemImage: r.inStoppage ? "play.fill" : "pause.fill") {
               if r.inStoppage { timer.endStoppage(nowMs: Clock.nowMs) } else { timer.startStoppage(nowMs: Clock.nowMs) }
             }.tint(r.inStoppage ? .green : .orange)
+            Button("Reset Timer", systemImage: "arrow.counterclockwise", role: .destructive) { confirmReset = true }
           }
         }
         .frame(maxWidth: .infinity)
       }
     }
     .navigationTitle("Timer")
+    .confirmationDialog("Restart this period at 0:00?", isPresented: $confirmReset, titleVisibility: .visible) {
+      Button("Reset Timer", role: .destructive) { timer.reset(nowMs: Clock.nowMs) }
+      Button("Cancel", role: .cancel) {}
+    }
   }
 }

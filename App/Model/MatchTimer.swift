@@ -61,6 +61,13 @@ import SwiftUI
                    inStoppage: stoppageStartMs != nil, targetSeconds: targetSeconds)
   }
 
+  /// Restarts the current period at 0:00 now and clears any stoppage.
+  func reset(nowMs: Double) {
+    guard phase != .pregame && phase != .fullTime else { return }
+    periodStartMs = nowMs
+    stoppageAccumMs = 0; pausedAccumMs = 0; stoppageStartMs = nil
+  }
+
   func startStoppage(nowMs: Double) { if stoppageStartMs == nil { stoppageStartMs = nowMs } }
   func endStoppage(nowMs: Double) {
     guard let s = stoppageStartMs else { return }

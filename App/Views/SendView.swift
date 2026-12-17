@@ -19,6 +19,14 @@ struct SendView: View {
 
   var body: some View {
     List {
+      Section {
+        Button(busy ? "Transmitting…" : "Transmit", systemImage: "waveform") { transmit() }
+          .disabled(busy || (scenario == .live && !timer.active))
+        if timer.active {
+          Button("Open Timer", systemImage: "timer") { path.append(.timer) }
+        }
+        if tx.status != .idle { statusRows }
+      }
       WarningsView(showSilentNote: true)
       Section("Scenario") {
         Picker("Scenario", selection: $scenarioRaw) {
@@ -33,14 +41,6 @@ struct SendView: View {
             Toggle("Demo settings delta", isOn: $demoDelta)
           }
         }
-      }
-      Section {
-        Button(busy ? "Transmitting…" : "Transmit", systemImage: "waveform") { transmit() }
-          .disabled(busy || (scenario == .live && !timer.active))
-        if tx.status != .idle { statusRows }
-      }
-      if tx.status == .done, sentPacket != nil {
-        Button("Open Timer", systemImage: "timer") { path.append(.timer) }
       }
     }
     .navigationTitle("Send")

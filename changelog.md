@@ -1,9 +1,14 @@
 # Law5 Audio Sync Prototype — Changelog
 
-**Version:** 0.2.1  **Build:** 1 (not yet uploaded; 0.2.0 build 1 is in TestFlight)
+**Version:** 0.2.2  **Build:** 1 (not yet uploaded; 0.2.0 build 1 is in TestFlight)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** none yet (no remote configured)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.2.2 (build 1) — 2026-12-16
+- Send screen: Transmit at the top, Open Timer directly below it (shown whenever a timer exists), then status, warnings and scenario options.
+- Listen screen order: Status, Review & Accept, Mic level, result details, warnings, Listen Again.
+- Timer screen (both watches): "Reset Timer" restarts the current period at 0:00 now and clears stoppage, after a confirmation.
 
 ## 0.2.1 (build 1) — 2026-12-16
 - iPhone splash screen shows "Version x (build n)" and "Built <date, time>". The build time comes from a new "Stamp Build Date" run-script phase on the iPhone target that writes `BuildInfo.plist` into the app (UTC, shown in local time); `ENABLE_USER_SCRIPT_SANDBOXING` is off for that target.
