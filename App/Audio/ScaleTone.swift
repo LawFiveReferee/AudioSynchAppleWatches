@@ -8,15 +8,29 @@ import SwiftUI
   private var engine: AVAudioEngine?
   private var task: Task<Void, Never>?
 
-  /// C5 D5 E5 F5 G5 A5 B5 C6
-  static let notes: [Double] = [523.25, 587.33, 659.25, 698.46, 783.99, 880.00, 987.77, 1046.50]
+  /// A C-major scale (do re mi fa sol la ti, repeating in each octave) that starts on the scale note
+  /// nearest the lowest modem tone and ends on the one nearest the highest, so it covers the same range.
+  static func scaleNotes(config: Law5ModemConfig) -> [Double] {
+    var all: [Double] = []
+    for octave in 2...9 {
+      for semis in [0, 2, 4, 5, 7, 9, 11] {
+        let midi = 12 * (octave + 1) + semis
+        all.append(440 * pow(2, Double(midi - 69) / 12))
+      }
+    }
+    func nearest(_ f: Double) -> Int { all.indices.min { abs(log2(all[$0] / f)) < abs(log2(all[$1] / f)) } ?? 0 }
+    let lo = nearest(config.baseFrequency), hi = nearest(config.topFrequency)
+    return Array(all[min(lo, hi)...max(lo, hi)])
+  }
 
-  static func scaleSamples(volume: Float) -> [Float] {
+  static func scaleSamples(config: Law5ModemConfig) -> [Float] {
     let sr = 48000.0
+    let notes = scaleNotes(config: config)
     var samples: [Float] = []
-    let amp = Double(max(0.2, min(1, volume))) * 0.8
+    let amp = Double(max(0.2, min(1, config.volume))) * 0.8
+    let step = notes.count > 9 ? 0.2 : 0.28
     for (i, f) in notes.enumerated() {
-      let dur = i == notes.count - 1 ? 0.7 : 0.28
+      let dur = i == notes.count - 1 ? 0.7 : step
       let n = Int(dur * sr)
       let attack = Int(0.01 * sr), release = Int(0.06 * sr)
       for k in 0..<n {
@@ -24,8 +38,8 @@ import SwiftUI
         var env = 1.0
         if k < attack { env = Double(k) / Double(attack) }
         if k > n - release { env = min(env, Double(n - k) / Double(release)) }
-        let v = sin(2 * .pi * f * t) + 0.25 * sin(4 * .pi * f * t)
-        samples.append(Float(v / 1.25 * amp * env))
+        let v = sin(2 * .pi * f * t) + 0.2 * sin(4 * .pi * f * t)
+        samples.append(Float(v / 1.2 * amp * env))
       }
     }
     return samples
@@ -33,12 +47,14 @@ import SwiftUI
 
   /// Plays the scale in the background (the Send screen's silent-mode check).
   @MainActor
-  func play(volume: Float) {
+  func play(config: Law5ModemConfig) {
     guard !playing else { return }
     task = Task { @MainActor [weak self] in
       guard let self else { return }
-      AttemptLogHub.log?.add(LogEntry(kind: "Sound test", bytes: 0, note: "do-re-mi scale played from the Send screen"))
-      await self.playAndWait(Self.scaleSamples(volume: volume))
+      let notes = Self.scaleNotes(config: config)
+      AttemptLogHub.log?.add(LogEntry(kind: "Sound test", bytes: 0,
+        note: String(format: "do-re-mi scale, %d notes, %.0f–%.0f Hz", notes.count, notes.first ?? 0, notes.last ?? 0)))
+      await self.playAndWait(Self.scaleSamples(config: config))
     }
   }
 

@@ -58,7 +58,7 @@ Single screen, VStack spacing 12, centered, padding 16 (dynamic): SF Symbol `app
 ## Changes in v0.2.4
 - Accept: first row is a flush-left "Accept?" heading (headline, accent colour, leading padding 12, row inset top −28, no background; the system nav title is empty because watchOS cannot centre or reposition it). Directly below: Accept and Decline buttons (each ≈192×44), then Format, Changed settings, Match state.
 - Timer: after Reset Timer, a full-width red "New Session" button (≈192×44, always shown) with a confirmation dialog "End this session?" (Clear and Start New / Cancel). Clears timer, received data and send status, then returns Home.
-- Send: the Silent Mode note is now a tappable footnote-size button row (bell.slash icon): "Silent mode can't be detected. Tap and listen." Plays a 3.5 s do-re-mi-fa-sol-la-ti-do scale; shows "Playing do-re-mi…" while playing; disabled while transmitting or listening.
+- Send: the Silent Mode note is now a tappable footnote-size button row (bell.slash icon): "Silent mode can't be detected. Tap and listen." Plays a do-re-mi scale that covers the modem's tone range (D6–A7, 12 notes, about 3 s, at the default settings); shows "Playing do-re-mi…" while playing; disabled while transmitting or listening.
 
 ## Changes in v0.2.5 — Timer screen (replaces earlier Timer description)
 - Navigation bar: back button (leading) and system time; the nav title is the period name (e.g. "1st Half", accent colour, top right under the time).
@@ -96,3 +96,6 @@ Single screen, VStack spacing 12, centered, padding 16 (dynamic): SF Symbol `app
 
 ## Changes in v0.3.4
 - Settings, Modem section: the "Pitch" row is removed; Start tone is back to 800–2000 Hz. No other layout changes.
+
+## Changes in v0.3.6
+- Send, silent-mode button: no layout change; the scale it plays now follows the modem's tone range (see changelog).

@@ -1,10 +1,13 @@
 # AudioSync Apple Watches — Changelog
 (formerly "AudioSynch Apple Watches" and "Law5 Audio Sync Prototype")
 
-**Version:** 0.3.5  **Build:** 1 (not yet uploaded; 0.3.4 build 1 is in TestFlight)
+**Version:** 0.3.6  **Build:** 1 (not yet uploaded; 0.3.4 build 1 is in TestFlight)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** https://github.com/LawFiveReferee/AudioSynchAppleWatches (still has the old spelling; rename pending in GitHub settings)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.3.6 (build 1) — 2026-12-17
+- The silent-mode check scale now matches the modem's own tones. It is a C-major do-re-mi scale that keeps going through each octave, from the scale note nearest the lowest tone to the one nearest the highest. With the default settings (1200–3450 Hz) that is D6 up to A7: 12 notes, 1175–3520 Hz, about 3 s. It follows the Start tone, Tone spacing and Bits/symbol settings. It was C5–C6 (523–1047 Hz). The Log's "Sound test" entry records the note count and range.
 
 ## 0.3.5 (build 1) — 2026-12-17
 - Renamed the app from "AudioSynch Apple Watches" to **"AudioSync Apple Watches"** (watch and iPhone display name, watch home title "AudioSync", iPhone title, log header, README, manifest file name `AudioSyncAppleWatches-0-3-5-manifest.md`). Bundle IDs and internal target names are unchanged. The GitHub repository and the App Store Connect app record still carry the old spelling.

@@ -16,7 +16,7 @@ struct WarningsView: View {
         Label(w, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(.yellow)
       }
       if showSilentNote {
-        Button { tone.play(volume: settings.config.volume) } label: {
+        Button { tone.play(config: settings.config) } label: {
           Label(tone.playing ? "Playing do-re-mi…" : "Silent mode can't be detected. Tap and listen.",
                 systemImage: tone.playing ? "speaker.wave.3.fill" : "bell.slash").font(.footnote)
         }
