@@ -6,9 +6,21 @@ struct ContentView: View {
   @State private var path: [Route] = []
   @Environment(MatchTimer.self) private var timer
 
+  private static var versionString: String {
+    let info = Bundle.main.infoDictionary
+    let v = info?["CFBundleShortVersionString"] as? String ?? "?"
+    let b = info?["CFBundleVersion"] as? String ?? "?"
+    return "\(v) (\(b))"
+  }
+
   var body: some View {
     NavigationStack(path: $path) {
       List {
+        Text("v\(Self.versionString)")
+          .font(.caption2).foregroundStyle(.secondary)
+          .frame(maxWidth: .infinity)
+          .listRowBackground(Color.clear)
+          .accessibilityLabel("Version \(Self.versionString)")
         NavigationLink(value: Route.send) { Label("Send", systemImage: "speaker.wave.3.fill") }
         NavigationLink(value: Route.listen) { Label("Listen", systemImage: "mic.fill") }
         NavigationLink(value: Route.settings) { Label("Settings", systemImage: "slider.horizontal.3") }

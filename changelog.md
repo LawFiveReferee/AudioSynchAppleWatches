@@ -1,6 +1,6 @@
 # Law5 Audio Sync Prototype — Changelog
 
-**Version:** 0.1.1  **Build:** 1 (TestFlight shows 0.1.1 (1); App Store Connect restarts build numbers for each new version)
+**Version:** 0.1.1  **Build:** 2 uploaded, 3 pending (TestFlight shows 0.1.1 (1); App Store Connect restarts build numbers for each new version)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** none yet (no remote configured)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
