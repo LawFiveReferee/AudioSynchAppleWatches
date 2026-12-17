@@ -1,4 +1,4 @@
-# Law5 Audio Sync Prototype — UI Manifest (v0.2.3 build 1)
+# Law5 Audio Sync Prototype — UI Manifest (v0.2.4 build 1)
 
 Layout is dynamic SwiftUI. Coordinates are approximate for a 46 mm watch (≈208×248 pt, safe-area insets ≈ 8 pt sides, nav bar ≈ 32 pt at top). Rows in `List` are full width (x 0, w ≈ 208 minus list inset 8 each side → w ≈ 192), default row padding ≈ 8 pt vertical, height ≈ 44 pt unless noted.
 
@@ -54,3 +54,8 @@ Single screen, VStack spacing 12, centered, padding 16 (dynamic): SF Symbol `app
 
 ## Changes in v0.2.3
 - Log: every transmission now logs a "Start" entry first, with its trigger (Transmit button + scenario, or auto reply to message #n) and the app state. Log keeps 40 entries (was 20). No layout changes.
+
+## Changes in v0.2.4
+- Accept: first row is a flush-left "Accept?" heading (headline, accent colour, leading padding 12, row inset top −28, no background; the system nav title is empty because watchOS cannot centre or reposition it). Directly below: Accept and Decline buttons (each ≈192×44), then Format, Changed settings, Match state.
+- Timer: after Reset Timer, a full-width red "New Session" button (≈192×44, always shown) with a confirmation dialog "End this session?" (Clear and Start New / Cancel). Clears timer, received data and send status, then returns Home.
+- Send: the Silent Mode note is now a tappable footnote-size button row (bell.slash icon): "Silent mode can't be detected. Tap and listen." Plays a 3.5 s do-re-mi-fa-sol-la-ti-do scale; shows "Playing do-re-mi…" while playing; disabled while transmitting or listening.

@@ -68,6 +68,13 @@ import SwiftUI
     stoppageAccumMs = 0; pausedAccumMs = 0; stoppageStartMs = nil
   }
 
+  /// Forgets the whole session so the app is ready for a brand new sync.
+  func clear() {
+    active = false; formatID = 0; settings = Law5Format.all[0].defaults
+    phase = .pregame; periodStartMs = 0; stoppageAccumMs = 0; pausedAccumMs = 0
+    stoppageStartMs = nil; appliedOffsetMs = 0
+  }
+
   func startStoppage(nowMs: Double) { if stoppageStartMs == nil { stoppageStartMs = nowMs } }
   func endStoppage(nowMs: Double) {
     guard let s = stoppageStartMs else { return }

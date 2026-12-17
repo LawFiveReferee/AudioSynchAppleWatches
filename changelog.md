@@ -1,9 +1,14 @@
 # Law5 Audio Sync Prototype — Changelog
 
-**Version:** 0.2.3  **Build:** 1 (uploaded to TestFlight 2026-12-16)
+**Version:** 0.2.4  **Build:** 1 (not yet uploaded; 0.2.3 build 1 is in TestFlight)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** none yet (no remote configured)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.2.4 (build 1) — 2026-12-17
+- Accept screen: Accept and Decline moved to the top; "Accept?" is a flush-left heading row (watchOS cannot centre the system title).
+- Timer screen (both watches): new "New Session" button clears the timer, everything received and the send status, then returns Home ready for a fresh sync. Settings and the log are kept.
+- Send screen: the Silent Mode note is now a button, "Silent mode can't be detected. Tap and listen." It plays a do-re-mi-fa-sol-la-ti-do scale so you can hear whether Silent Mode is off (new `App/Audio/ScaleTone.swift`).
 
 ## 0.2.3 (build 1) — 2026-12-16
 - Diagnostics for an unexpected transmission seen in the simulator: each transmission now writes a "Start Send" / "Start Send ACK" log entry before playing, with its trigger (Transmit button + scenario, or auto reply to message #n) and the app state (active / inactive / background). Log keeps 40 entries (was 20).

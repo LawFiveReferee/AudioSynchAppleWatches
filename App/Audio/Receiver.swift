@@ -100,6 +100,14 @@ private final class DecoderPump: @unchecked Sendable {
     pending = nil; stop()
   }
 
+  /// Forgets everything received so the next Listen starts a brand new sync session.
+  func resetSession() {
+    cancelAll()
+    status = .idle; lastPacket = nil; lastSummary = ""; lastRawOffsetMs = nil; lastFrameSignal = nil
+    failures = 0; errorText = nil; ackState = .none; ackConfirmed = nil
+    previousRawOffset = nil; appliedOffsetMs = 0; awaitAck = nil
+  }
+
   /// Call when the Listen/Send screen goes away.
   func leave() { if !handshakeInProgress { cancelAll() } }
 

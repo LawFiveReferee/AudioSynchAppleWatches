@@ -39,7 +39,7 @@ struct ContentView: View {
         case .settings: SettingsView()
         case .log: LogView()
         case .accept: AcceptView(path: $path)
-        case .timer: TimerView()
+        case .timer: TimerView(path: $path)
         }
       }
     }

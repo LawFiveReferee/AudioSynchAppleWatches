@@ -2,14 +2,25 @@ import SwiftUI
 
 struct WarningsView: View {
   @Environment(AudioHealth.self) private var health
+  @Environment(AppSettings.self) private var settings
+  @Environment(Transmitter.self) private var tx
+  @Environment(Receiver.self) private var rx
+  @Environment(ScaleTone.self) private var tone
   var showSilentNote = false
+  private var soundBusy: Bool {
+    tx.status == .preparing || tx.status == .playing || rx.status == .waiting || rx.status == .receiving
+  }
   var body: some View {
     Group {
       ForEach(health.warnings, id: \.self) { w in
         Label(w, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(.yellow)
       }
       if showSilentNote {
-        Label("Silent Mode can't be detected. Make sure it is off.", systemImage: "bell.slash").font(.footnote).foregroundStyle(.secondary)
+        Button { tone.play(volume: settings.config.volume) } label: {
+          Label(tone.playing ? "Playing do-re-mi…" : "Silent mode can't be detected. Tap and listen.",
+                systemImage: tone.playing ? "speaker.wave.3.fill" : "bell.slash").font(.footnote)
+        }
+        .disabled(tone.playing || soundBusy)
       }
     }
     .task { while !Task.isCancelled { health.refresh(); try? await Task.sleep(for: .seconds(1)) } }

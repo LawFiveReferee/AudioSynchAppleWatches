@@ -7,6 +7,7 @@ struct SendView: View {
   @Environment(AttemptLog.self) private var log
   @Environment(Transmitter.self) private var tx
   @Environment(Receiver.self) private var rx
+  @Environment(ScaleTone.self) private var tone
 
   @AppStorage("scenario") private var scenarioRaw = Scenario.full.rawValue
   @AppStorage("formatID") private var formatID = 0
@@ -21,7 +22,7 @@ struct SendView: View {
     List {
       Section {
         Button(busy ? "Transmitting…" : "Transmit", systemImage: "waveform") { transmit() }
-          .disabled(busy || (scenario == .live && !timer.active))
+          .disabled(busy || tone.playing || (scenario == .live && !timer.active))
         if timer.active {
           Button("Open Timer", systemImage: "timer") { path.append(.timer) }
         }
@@ -44,7 +45,7 @@ struct SendView: View {
       }
     }
     .navigationTitle("Send")
-    .onDisappear { tx.cancel(); rx.leave() }
+    .onDisappear { tx.cancel(); rx.leave(); tone.stop() }
   }
 
   @ViewBuilder private var statusRows: some View {

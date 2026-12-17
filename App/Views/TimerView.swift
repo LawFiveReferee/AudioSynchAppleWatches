@@ -1,8 +1,12 @@
 import SwiftUI
 
 struct TimerView: View {
+  @Binding var path: [Route]
   @Environment(MatchTimer.self) private var timer
+  @Environment(Receiver.self) private var rx
+  @Environment(Transmitter.self) private var tx
   @State private var confirmReset = false
+  @State private var confirmNewSession = false
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 0.1)) { ctx in
@@ -30,6 +34,7 @@ struct TimerView: View {
             }.tint(r.inStoppage ? .green : .orange)
             Button("Reset Timer", systemImage: "arrow.counterclockwise", role: .destructive) { confirmReset = true }
           }
+          Button("New Session", systemImage: "xmark.bin", role: .destructive) { confirmNewSession = true }
         }
         .frame(maxWidth: .infinity)
       }
@@ -39,5 +44,11 @@ struct TimerView: View {
       Button("Reset Timer", role: .destructive) { timer.reset(nowMs: Clock.nowMs) }
       Button("Cancel", role: .cancel) {}
     }
+    .confirmationDialog("End this session?", isPresented: $confirmNewSession, titleVisibility: .visible) {
+      Button("Clear and Start New", role: .destructive) {
+        tx.cancel(); rx.resetSession(); timer.clear(); path = []
+      }
+      Button("Cancel", role: .cancel) {}
+    } message: { Text("Clears the timer and everything received. Settings and the log stay.") }
   }
 }
