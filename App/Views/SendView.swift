@@ -87,7 +87,7 @@ struct SendView: View {
     if scenario != .live { timer.load(formatID: fid, settings: sett, state: state) }
     let cfg = settings.config
     Task {
-      await tx.transmit(config: cfg) { copy, stamp in
+      await tx.transmit(config: cfg, trigger: "Transmit button (\(scenario.rawValue))") { copy, stamp in
         var p = packet; p.senderClockMs = stamp; p.copyIndex = UInt8(copy); p.copyCount = UInt8(cfg.repeats)
         return p.serialize()
       }

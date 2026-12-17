@@ -1,9 +1,12 @@
 # Law5 Audio Sync Prototype — Changelog
 
-**Version:** 0.2.2  **Build:** 1 (not yet uploaded; 0.2.0 build 1 is in TestFlight)
+**Version:** 0.2.3  **Build:** 1 (not yet uploaded; 0.2.2 build 1 is in TestFlight)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** none yet (no remote configured)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.2.3 (build 1) — 2026-12-16
+- Diagnostics for an unexpected transmission seen in the simulator: each transmission now writes a "Start Send" / "Start Send ACK" log entry before playing, with its trigger (Transmit button + scenario, or auto reply to message #n) and the app state (active / inactive / background). Log keeps 40 entries (was 20).
 
 ## 0.2.2 (build 1) — 2026-12-16
 - Send screen: Transmit at the top, Open Timer directly below it (shown whenever a timer exists), then status, warnings and scenario options.

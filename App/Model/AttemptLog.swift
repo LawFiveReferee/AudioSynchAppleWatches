@@ -40,7 +40,7 @@ struct LogEntry: Identifiable, Codable {
   }
   func add(_ e: LogEntry) {
     entries.insert(e, at: 0)
-    if entries.count > 20 { entries = Array(entries.prefix(20)) }
+    if entries.count > 40 { entries = Array(entries.prefix(40)) }
     if let d = try? JSONEncoder().encode(entries) { UserDefaults.standard.set(d, forKey: "attemptLog") }
   }
   func clear() { entries = []; UserDefaults.standard.removeObject(forKey: "attemptLog") }

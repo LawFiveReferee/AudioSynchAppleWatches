@@ -1,4 +1,4 @@
-# Law5 Audio Sync Prototype — UI Manifest (v0.1.1 build 1)
+# Law5 Audio Sync Prototype — UI Manifest (v0.2.3 build 1)
 
 Layout is dynamic SwiftUI. Coordinates are approximate for a 46 mm watch (≈208×248 pt, safe-area insets ≈ 8 pt sides, nav bar ≈ 32 pt at top). Rows in `List` are full width (x 0, w ≈ 208 minus list inset 8 each side → w ≈ 192), default row padding ≈ 8 pt vertical, height ≈ 44 pt unless noted.
 
@@ -39,7 +39,7 @@ VStack, spacing 6, centered, width = full:
 6. Start/End Stoppage button: full width ≈192×44 (orange / green)
 
 ## Log — List
-- Share/Copy Summary (ShareLink), Clear, calibration status, then up to 20 entries (caption2, monospaced): kind+time, bytes+CRC, decode ms, airtime, quality/SNR, FEC fixes, offset before, after calibration, Δ vs last, note.
+- Share/Copy Summary (ShareLink), Clear, calibration status, then up to 40 entries (caption2, monospaced); "Start Send" / "Start Send ACK" entries show "trigger: …· app active/inactive/background" in the note; otherwise kind+time, bytes+CRC, decode ms, airtime, quality/SNR, FEC fixes, offset before, after calibration, Δ vs last, note.
 
 ## Settings — Form
 Calibration toggle; steppers (bits/symbol 2–4, tone spacing 50–300 Hz, symbol 25–150 ms, start tone 800–2000 Hz, repeats 1–5); volume slider 0.1–1 with speaker icons; summary (net bit/s, band, airtime per copy); Reset button.
@@ -51,3 +51,6 @@ Single screen, VStack spacing 12, centered, padding 16 (dynamic): SF Symbol `app
 - Send: top section = Transmit, Open Timer (when a timer exists), progress/confirmation rows; then warnings; then Scenario section.
 - Listen order: Status, Review & Accept (after a decode), Mic level, Result, warnings, Listen Again/Stop.
 - Timer: below Start/End Stoppage, a full-width red "Reset Timer" button (≈192×44) with a confirmation dialog.
+
+## Changes in v0.2.3
+- Log: every transmission now logs a "Start" entry first, with its trigger (Transmit button + scenario, or auto reply to message #n) and the app state. Log keeps 40 entries (was 20). No layout changes.

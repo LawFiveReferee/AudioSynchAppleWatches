@@ -184,7 +184,7 @@ private final class DecoderPump: @unchecked Sendable {
     stop()                                                       // free the mic before the speaker plays
     var cfg = settings.config; cfg.repeats = 2
     let ack = Law5Ack(counter: p.counter, crcEcho: p.crc)
-    await ackTx.transmit(config: cfg, label: "Send ACK") { _, _ in ack.serialize() }
+    await ackTx.transmit(config: cfg, label: "Send ACK", trigger: "auto reply to message #\(p.counter)") { _, _ in ack.serialize() }
     ackState = ackTx.status == .done ? .sent : .failed
   }
 }

@@ -1,5 +1,6 @@
 import AVFoundation
 import SwiftUI
+import WatchKit
 
 @Observable final class Transmitter {
   enum Status: Equatable { case idle, preparing, playing, done, failed(String) }
@@ -20,8 +21,17 @@ import SwiftUI
   /// WHISTLE DETECTOR HOOK: a real referee app would pause its whistle detector before this
   /// call and resume it after `transmit` returns, so the app does not hear its own modem.
   @MainActor
-  func transmit(config: Law5ModemConfig, label: String = "Send", build: @escaping (Int, Int64) -> [UInt8]) async {
+  func transmit(config: Law5ModemConfig, label: String = "Send", trigger: String = "unknown", build: @escaping (Int, Int64) -> [UInt8]) async {
     status = .preparing; progress = 0; bytesSent = 0; sentCRCs = []
+    // Record what started this transmission and whether the app was in front, to trace unexpected sends.
+    let appState: String
+    switch WKApplication.shared().applicationState {
+    case .active: appState = "app active"
+    case .inactive: appState = "app inactive"
+    case .background: appState = "app background"
+    @unknown default: appState = "app state ?"
+    }
+    AttemptLogHub.log?.add(LogEntry(kind: "Start \(label)", bytes: 0, note: "trigger: \(trigger) · \(appState)"))
     do {
       try await AudioHealth.activateSession()
       let eng = AVAudioEngine(); engine = eng

@@ -14,7 +14,7 @@ struct LogView: View {
       ForEach(log.entries) { e in
         VStack(alignment: .leading, spacing: 2) {
           Text("\(e.kind) · \(e.date.formatted(date: .omitted, time: .standard))").font(.footnote).bold()
-          Text("\(e.bytes) bytes\(e.checksumOK.map { $0 ? " · CRC OK" : " · CRC FAIL" } ?? "")")
+          Text("\(e.bytes > 0 ? "\(e.bytes) bytes" : "")\(e.checksumOK.map { $0 ? " · CRC OK" : " · CRC FAIL" } ?? "")")
           if let d = e.decodeMs { Text(String(format: "Decode %.0f ms", d)) }
           if let a = e.airtimeSec { Text(String(format: "Airtime %.1f s", a)) }
           if let q = e.qualityPct, let s = e.snrDb { Text(String(format: "Quality %.0f%% · SNR %.1f dB", q, s)) }
