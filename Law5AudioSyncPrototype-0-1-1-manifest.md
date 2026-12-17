@@ -1,4 +1,4 @@
-# Law5 Audio Sync Prototype — UI Manifest (v0.1.1 build 4)
+# Law5 Audio Sync Prototype — UI Manifest (v0.1.1 build 1)
 
 Layout is dynamic SwiftUI. Coordinates are approximate for a 46 mm watch (≈208×248 pt, safe-area insets ≈ 8 pt sides, nav bar ≈ 32 pt at top). Rows in `List` are full width (x 0, w ≈ 208 minus list inset 8 each side → w ≈ 192), default row padding ≈ 8 pt vertical, height ≈ 44 pt unless noted.
 
