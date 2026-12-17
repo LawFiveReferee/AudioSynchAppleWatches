@@ -28,6 +28,9 @@ struct SettingsView: View {
         setting(help: "Copies of the message sent back to back. The receiver uses the first good copy. More is more reliable but takes longer.") {
           Stepper("Repeats: \(s.config.repeats)", value: $s.config.repeats, in: 1...5)
         }
+        setting(help: "On: tones slide into each other with a little warble and a rising chirp after each copy, like a droid. Sound only; the data is the same.") {
+          Toggle("R2-style sound", isOn: $s.config.r2Style)
+        }
         setting(help: "Loudness of the generated sound (\(Int(s.config.volume * 100))%). The watch's own volume must also be up.") {
           Slider(value: $s.config.volume, in: 0.1...1) { Text("Volume") }
             minimumValueLabel: { Image(systemName: "speaker") } maximumValueLabel: { Image(systemName: "speaker.wave.3") }

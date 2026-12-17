@@ -76,7 +76,7 @@ public final class Law5Decoder {
   private func configure(sampleRate: Double) {
     sr = sampleRate
     S = Int((config.symbolMs / 1000 * sr).rounded())
-    W = Int(Double(S) * 0.7)
+    W = Int(Double(S) * 0.6)
     var n = 256; var l: vDSP_Length = 8
     while n < W { n <<= 1; l += 1 }
     N = n; half = n / 2; log2n = l; hop = max(1, S / 4)

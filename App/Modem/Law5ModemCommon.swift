@@ -15,6 +15,7 @@ public struct Law5ModemConfig: Codable, Equatable {
   public var volume: Float = 0.8               // 0...1 digital amplitude
   public var gapMs: Double = 400               // silence between copies
   public var detectThreshold: Float = 0.45     // preamble match score (0...1) to lock
+  public var r2Style: Bool = true              // glides between tones, vibrato, harmonic, end flourish (sound only)
 
   public init() {}
 
