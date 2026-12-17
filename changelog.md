@@ -1,9 +1,12 @@
 # Law5 Audio Sync Prototype — Changelog
 
-**Version:** 0.1.0  **Build:** 2
+**Version:** 0.1.0  **Build:** 3
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** none yet (no remote configured)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.1.0 (build 3) — 2026-12-16
+- TestFlight delivery fix: converted from a watch-only app to a companion setup. Added a minimal iPhone app (`iPhoneApp/`, one explanatory screen) that embeds the watch app; watch Info.plist now uses `WKCompanionAppBundleIdentifier` instead of `WKWatchOnly`.
 
 ## 0.1.0 (build 2) — 2026-12-16
 - Fix TestFlight processing error: background audio mode now declared as `UIBackgroundModes` = `audio` (`WKBackgroundModes` rejects it).

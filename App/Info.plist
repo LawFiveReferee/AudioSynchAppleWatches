@@ -30,7 +30,7 @@
 	</array>
 	<key>WKApplication</key>
 	<true/>
-	<key>WKWatchOnly</key>
-	<true/>
+	<key>WKCompanionAppBundleIdentifier</key>
+	<string>app.bitrig.edstockly.newproject</string>
 </dict>
 </plist>
