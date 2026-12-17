@@ -31,7 +31,7 @@ struct ContentView: View {
         }
       }
       .environment(\.defaultMinListRowHeight, 0)
-      .navigationTitle("AudioSynch")
+      .navigationTitle("AudioSync")
       .navigationDestination(for: Route.self) { route in
         switch route {
         case .send: SendView(path: $path)

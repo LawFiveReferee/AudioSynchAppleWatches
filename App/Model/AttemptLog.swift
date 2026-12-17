@@ -45,6 +45,6 @@ struct LogEntry: Identifiable, Codable {
   }
   func clear() { entries = []; UserDefaults.standard.removeObject(forKey: "attemptLog") }
   var text: String {
-    "AudioSynch Apple Watches log (\(entries.count))\n" + entries.map(\.summary).joined(separator: "\n")
+    "AudioSync Apple Watches log (\(entries.count))\n" + entries.map(\.summary).joined(separator: "\n")
   }
 }

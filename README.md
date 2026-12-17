@@ -1,4 +1,4 @@
-# AudioSynch Apple Watches
+# AudioSync Apple Watches
 
 An experiment in sending a soccer match setup and live match state from one Apple Watch to another **using sound**: the sending watch plays a short burst of tones from its speaker, and the receiving watch decodes it from its microphone. No Bluetooth, Wi-Fi or cell connection is involved. The goal is to find out whether this is reliable enough to add to a referee timer app (for example, two referees, or one referee with two watches, syncing a match clock while standing close together).
 
@@ -35,7 +35,7 @@ Home, Send, Listen, Accept, Timer, Log and Settings. The Timer shows the match c
 | `iPhoneApp/` | The iPhone app: a table editor, and the carrier for the watch app |
 | `Samples/` | An audio sample of the R2-style sound |
 | `changelog.md` | Version history |
-| `AudioSynchAppleWatches-*-manifest.md` | UI manifest of every screen |
+| `AudioSyncAppleWatches-*-manifest.md` | UI manifest of every screen |
 
 ## Building
 

@@ -35,7 +35,7 @@ struct TableListView: View {
 
         AboutSection()
       }
-      .navigationTitle("AudioSynch")
+      .navigationTitle("AudioSync")
       .toolbar {
         ToolbarItem(placement: .primaryAction) {
           Button("New Table", systemImage: "plus") { path.append(library.addTable().id) }
@@ -71,7 +71,7 @@ struct AboutSection: View {
       LabeledContent("Version", value: "\(version) (build \(build))")
       LabeledContent("Built", value: builtAt)
     } header: { Text("About") } footer: {
-      Text("AudioSynch Apple Watches is an experiment that sends data between two Apple Watches using sound. Open the app on your watch to send or listen.")
+      Text("AudioSync Apple Watches is an experiment that sends data between two Apple Watches using sound. Open the app on your watch to send or listen.")
     }
   }
 }

@@ -1,10 +1,14 @@
-# AudioSynch Apple Watches — Changelog
-(formerly "Law5 Audio Sync Prototype")
+# AudioSync Apple Watches — Changelog
+(formerly "AudioSynch Apple Watches" and "Law5 Audio Sync Prototype")
 
-**Version:** 0.3.4  **Build:** 1 (uploaded to TestFlight 2026-12-17; includes everything since 0.2.6)
+**Version:** 0.3.5  **Build:** 1 (not yet uploaded; 0.3.4 build 1 is in TestFlight)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
-**GitHub repo:** https://github.com/LawFiveReferee/AudioSynchAppleWatches
+**GitHub repo:** https://github.com/LawFiveReferee/AudioSynchAppleWatches (still has the old spelling; rename pending in GitHub settings)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.3.5 (build 1) — 2026-12-17
+- Renamed the app from "AudioSynch Apple Watches" to **"AudioSync Apple Watches"** (watch and iPhone display name, watch home title "AudioSync", iPhone title, log header, README, manifest file name `AudioSyncAppleWatches-0-3-5-manifest.md`). Bundle IDs and internal target names are unchanged. The GitHub repository and the App Store Connect app record still carry the old spelling.
+- The pause-filling whistles and clicks are back to the 0.3.1 pitch (whistle about 456–960 Hz, click pings 1800–3600 Hz): the octave-lower version from 0.3.3 was almost inaudible on the watch speaker. Mac loopback re-run: 30 of 30 handshakes, 90 of 90 data copies. `Samples/Law5-R2-style-sample.wav` regenerated.
 
 ## 0.3.4 (build 1) — 2026-12-17
 - Fixed a build error that only appears when archiving for a real watch (its processor uses 32-bit integers): a constant in the click generator overflowed. Simulator builds did not catch it.

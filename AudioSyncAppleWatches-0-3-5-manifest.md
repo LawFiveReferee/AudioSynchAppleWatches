@@ -1,8 +1,8 @@
-# AudioSynch Apple Watches — UI Manifest (v0.3.4 build 1)
+# AudioSync Apple Watches — UI Manifest (v0.3.4 build 1)
 
 Layout is dynamic SwiftUI. Coordinates are approximate for a 46 mm watch (≈208×248 pt, safe-area insets ≈ 8 pt sides, nav bar ≈ 32 pt at top). Rows in `List` are full width (x 0, w ≈ 208 minus list inset 8 each side → w ≈ 192), default row padding ≈ 8 pt vertical, height ≈ 44 pt unless noted.
 
-## Home (ContentView) — NavigationStack, List, title "AudioSynch"
+## Home (ContentView) — NavigationStack, List, title "AudioSync"
 | Object | Position | Size | Notes |
 |---|---|---|---|
 | Send row (speaker icon) | x8, y≈40 | 192×44 | NavigationLink |
@@ -69,12 +69,12 @@ Single screen, VStack spacing 12, centered, padding 16 (dynamic): SF Symbol `app
 
 ## Changes in v0.2.6
 - Timer screen: navigation title is empty (nav bar shows only the back button and system time). The pinned header is just the clock with the period length beside it. The period name ("1st Half", headline, accent colour) is now the first item at the top of the scrolling area, above the "Stoppage" indicator.
-- Home title is now "AudioSynch". App name (home screen / iPhone / Info.plist display name): "AudioSynch Apple Watches". iPhone splash title: "AudioSynch Apple Watches".
+- Home title is now "AudioSync". App name (home screen / iPhone / Info.plist display name): "AudioSync Apple Watches". iPhone splash title: "AudioSync Apple Watches".
 
 ## Changes in v0.3.0 — custom data tables
 
 ### iPhone app (replaces the one-screen splash)
-- **Tables list** (NavigationStack, large title "AudioSynch", `+` New Table at top right). Section "Tables": one row per table (name, subtitle with row count or "Built in"), swipe to delete user tables. Section "Apple Watch": Paired, Watch app installed, Tables last sent. Section "About": Version (build), Built date/time, one-paragraph description.
+- **Tables list** (NavigationStack, large title "AudioSync", `+` New Table at top right). Section "Tables": one row per table (name, subtitle with row count or "Built in"), swipe to delete user tables. Section "Apple Watch": Paired, Watch app installed, Tables last sent. Section "About": Version (build), Built date/time, one-paragraph description.
 - **Table editor** (List, inline title, Edit button top right for reorder/delete): Name field; "Rows" section with a caption row "Label | Value" then one row per record: HStack, spacing 8 — label field (flexible, column 1), value field or timer-length stepper (flexible, column 2), type menu icon 28 pt wide (Text / Count-up timer / Count-down timer); "Add Row" button; footer explaining that timer rows go first (first = main clock, second = secondary clock; none = time of day and date). "Size" section: rows, payload bytes of 200, seconds per copy at the default speed, warnings. Duplicate and Delete Table buttons.
 - **Built-in tables** open read-only with "Duplicate to Edit": "Law 5 Referee (default)" (the existing Law 5 settings and match state) and "Demo: variety of data" (count-down 20 min "Clock", count-up "Since goal", then Home, Away, Score, Field, Referee, Weather).
 
