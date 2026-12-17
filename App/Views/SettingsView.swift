@@ -28,7 +28,7 @@ struct SettingsView: View {
         setting(help: "Copies of the message sent back to back. The receiver uses the first good copy. More is more reliable but takes longer.") {
           StepRow(title: "Repeats", value: Binding(get: { Double(s.config.repeats) }, set: { s.config.repeats = Int($0) }), range: 1...5, step: 1, unit: "")
         }
-        setting(help: "On: tones slide into each other with a little warble and a rising chirp after each copy, like a droid. Sound only; the data is the same.") {
+        setting(help: "On: tones slide into each other with a little warble and a rising chirp after each copy, like a droid. Pauses are filled with low whistles (long) and clicks (short), and a confirmed handshake ends with a happy whistle on both watches. Sound only; the data is the same.") {
           Toggle("R2-style sound", isOn: $s.config.r2Style)
         }
         setting(help: "Loudness of the generated sound (\(Int(s.config.volume * 100))%). The watch's own volume must also be up.") {

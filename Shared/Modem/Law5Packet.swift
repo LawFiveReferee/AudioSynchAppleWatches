@@ -4,7 +4,7 @@
 // Payload layout (big-endian), `payload` excludes the length byte and CRC that the framing adds:
 //   0  version           UInt8   (2)
 //   1  counter           UInt8   (message counter, wraps)
-//   2  flags             UInt8   bit0 = match state present, bit1 = ACK (see Law5Ack)
+//   2  flags             UInt8   bit0 = match state present, bit1 = ACK (see Law5Ack), bit2 = table, bit3 = final ACK
 //   3  copy              UInt8   high nibble = copy index, low nibble = copy count
 //   4  formatID          UInt8   index into Law5Format.all
 //   5  changedMask       UInt8   bit n set => settings field n differs from the format default and follows
@@ -236,15 +236,20 @@ public struct Law5Packet: Equatable {
 }
 
 /// Receiver -> sender confirmation: echoes the message counter and the CRC-16 of the frame it decoded.
+/// The sender then answers with the same echo marked `isFinal` (flag bit 3), which tells the receiver
+/// that the sender heard its confirmation, completing a three-way handshake.
 public struct Law5Ack: Equatable {
   public var counter: UInt8
   public var crcEcho: UInt16
-  public init(counter: UInt8, crcEcho: UInt16) { self.counter = counter; self.crcEcho = crcEcho }
+  public var isFinal = false
+  public init(counter: UInt8, crcEcho: UInt16, isFinal: Bool = false) {
+    self.counter = counter; self.crcEcho = crcEcho; self.isFinal = isFinal
+  }
   public func serialize() -> [UInt8] {
-    [Law5Packet.currentVersion, counter, 2, UInt8(crcEcho >> 8), UInt8(crcEcho & 0xFF)]
+    [Law5Packet.currentVersion, counter, isFinal ? 10 : 2, UInt8(crcEcho >> 8), UInt8(crcEcho & 0xFF)]
   }
   public init?(payload p: [UInt8]) {
     guard p.count >= 5, p[0] == Law5Packet.currentVersion, p[2] & 2 != 0 else { return nil }
-    counter = p[1]; crcEcho = (UInt16(p[3]) << 8) | UInt16(p[4])
+    counter = p[1]; crcEcho = (UInt16(p[3]) << 8) | UInt16(p[4]); isFinal = p[2] & 8 != 0
   }
 }

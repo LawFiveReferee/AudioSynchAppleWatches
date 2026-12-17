@@ -1,4 +1,4 @@
-# AudioSynch Apple Watches — UI Manifest (v0.3.0 build 1)
+# AudioSynch Apple Watches — UI Manifest (v0.3.1 build 1)
 
 Layout is dynamic SwiftUI. Coordinates are approximate for a 46 mm watch (≈208×248 pt, safe-area insets ≈ 8 pt sides, nav bar ≈ 32 pt at top). Rows in `List` are full width (x 0, w ≈ 208 minus list inset 8 each side → w ≈ 192), default row padding ≈ 8 pt vertical, height ≈ 44 pt unless noted.
 
@@ -83,3 +83,7 @@ Single screen, VStack spacing 12, centered, padding 16 (dynamic): SF Symbol `app
 - **Accept:** "Accept?" heading, Accept and Decline, then either the Law 5 details or the table rows (label above value, timers described).
 - **Timer (table mode):** pinned header = first timer row (countdown shows remaining, "/ length" beside it, red at zero) or the time of day when the table has no timer. Scrolling area: first timer's label (or "Time of day") in headline accent; then the second timer row (label left, value right, footnote) or today's date; offset note; "Data sent/received" list (label left secondary, value right, caption2; further timer rows keep running); Reset Timer (restarts all timers) when the table has timers; New Session.
 - **Timer (Law 5 table):** unchanged from v0.2.6.
+
+## Changes in v0.3.1 — sound
+- No layout changes. The Listen screen's confirmation status line (footnote, under the Listen status) can now also read "Waiting for sender's final signal" and "Handshake complete" (green).
+- Sound only: R2-style pauses and the handshake whistle (see changelog).

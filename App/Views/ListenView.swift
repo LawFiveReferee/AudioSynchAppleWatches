@@ -11,7 +11,7 @@ struct ListenView: View {
       Section("Status") {
         Label(rx.status.rawValue, systemImage: icon).foregroundStyle(color)
         if let e = rx.errorText { Text(e).font(.footnote).foregroundStyle(.red) }
-        if rx.ackState != .none { Label(rx.ackState.rawValue, systemImage: "arrow.left.arrow.right").font(.footnote).foregroundStyle(rx.ackState == .sent ? .green : .secondary) }
+        if rx.ackState != .none { Label(rx.ackState.rawValue, systemImage: "arrow.left.arrow.right").font(.footnote).foregroundStyle((rx.ackState == .sent || rx.ackState == .complete) ? .green : .secondary) }
         if rx.failures > 0 { Text("Checksum failures: \(rx.failures)").font(.footnote).foregroundStyle(.secondary) }
       }
       if rx.status == .decoded, rx.hasMessage {

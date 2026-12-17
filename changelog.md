@@ -1,10 +1,16 @@
 # AudioSynch Apple Watches — Changelog
 (formerly "Law5 Audio Sync Prototype")
 
-**Version:** 0.3.0  **Build:** 1 (not yet uploaded; 0.2.6 build 1 is in TestFlight)
+**Version:** 0.3.1  **Build:** 1 (not yet uploaded; 0.2.6 build 1 is in TestFlight)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** https://github.com/LawFiveReferee/AudioSynchAppleWatches
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.3.1 (build 1) — 2026-12-17
+- **R2 pauses.** With "R2-style sound" on, silent pauses are filled: a pause of 0.25 s or more gets a low, warbling whistle (below the modem band, so the decoder ignores it), and a shorter pause gets a few dry clicks. This covers the lead-in before the first copy (now a 0.6 s whistle), the gap between copies (a whistle at the default 400 ms) and the tail after the last copy (clicks). Whistle direction alternates between copies.
+- **Handshake whistle on both watches.** When the sender hears the confirmation it sends a short closing signal (a confirmation marked "final", one copy, about 2.3 s) and then plays a distinctive happy whistle (swoop up, three chirps, long wobbling fall, about 1.6 s). The receiving watch listens for the closing signal after its confirmation and plays the same whistle when it hears it, so the receiver's whistle means the sender really got its confirmation. If the closing signal is lost, the receiver shows "Confirmation sent" after 15 s and stays silent. A sender running an older version simply never sends it.
+- Playback start is now scheduled 0.35 s ahead instead of 0.8 s (the lead-in whistle covers the difference) and is lengthened automatically when building a large table's audio takes longer.
+- Mac loopback: 30 of 30 three-step handshakes (data, confirmation, closing signal) and 90 of 90 data copies decoded, clean and noisy, with the new whistles and clicks in the pauses. Samples to listen to: `Samples/Law5-R2-style-sample.wav` (data, then confirmation) and `Samples/Law5-handshake-confirmed-whistle.wav`. I have not heard them myself and they have not been played on a watch yet.
 
 ## 0.3.0 (build 1) — 2026-12-17
 - **Custom data tables.** The iPhone app is now a table editor: each table is a list of rows with a label (column 1) and a value (column 2). Row types: text, count-up timer, count-down timer. Tables sync to the paired watch with WatchConnectivity. The watch's Send screen has a Table picker; the receiving watch shows the sender's labels and values.

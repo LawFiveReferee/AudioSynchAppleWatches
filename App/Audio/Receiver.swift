@@ -12,7 +12,7 @@ private final class DecoderPump: @unchecked Sendable {
 /// is set, for the confirmation of something this watch just sent.
 @Observable final class Receiver {
   enum Status: String { case idle = "Idle", waiting = "Waiting", receiving = "Receiving", decoded = "Decoded", checksumFailed = "Checksum failed" }
-  enum AckState: String { case none = "—", scheduled = "Waiting for sender to finish", sending = "Sending confirmation…", sent = "Confirmation sent", failed = "Confirmation failed" }
+  enum AckState: String { case none = "—", scheduled = "Waiting for sender to finish", sending = "Sending confirmation…", sent = "Confirmation sent", awaitingFinal = "Waiting for sender's final signal", complete = "Handshake complete", failed = "Confirmation failed" }
 
   var status: Status = .idle
   var level: Double = 0                // 0...1 meter
@@ -34,6 +34,10 @@ private final class DecoderPump: @unchecked Sendable {
   private var settings: AppSettings?
   private var log: AttemptLog?
   private var awaitAck: (counter: UInt8, crcs: Set<UInt16>)?
+  private var awaitFinal: (counter: UInt8, crc: UInt16)?      // receiver side: sender's closing signal still due
+  var finalizing = false                                      // sender side: closing signal and whistle in progress
+  /// Plays the handshake-complete whistle (owned here so it survives screen changes).
+  let fx = ScaleTone()
   private var pending: (counter: UInt8, crc: UInt16)?
   private var ackTask: Task<Void, Never>?
   private var timeoutTask: Task<Void, Never>?
@@ -41,15 +45,19 @@ private final class DecoderPump: @unchecked Sendable {
   private(set) var appliedOffsetMs: Double = 0
 
   /// True while a confirmation is still due, so leaving the Listen screen must not stop the handshake.
-  var handshakeInProgress: Bool { ackState == .scheduled || ackState == .sending }
+  var handshakeInProgress: Bool { ackState == .scheduled || ackState == .sending || ackState == .awaitingFinal || finalizing }
 
   /// WHISTLE DETECTOR HOOK: pause the whistle detector while listening here if it shares the mic.
   @MainActor
-  func start(settings: AppSettings, log: AttemptLog, awaitAck: (counter: UInt8, crcs: Set<UInt16>)? = nil) async {
-    cancelAll()
-    self.settings = settings; self.log = log; self.awaitAck = awaitAck
-    errorText = nil; lastSummary = ""; failures = 0; ackState = .none
-    ackConfirmed = nil
+  func start(settings: AppSettings, log: AttemptLog, awaitAck: (counter: UInt8, crcs: Set<UInt16>)? = nil,
+             awaitFinal: (counter: UInt8, crc: UInt16)? = nil) async {
+    // Listening for the sender's closing signal must keep the state of the handshake that is under way.
+    if awaitFinal == nil { cancelAll() } else { stop() }
+    self.settings = settings; self.log = log; self.awaitAck = awaitAck; self.awaitFinal = awaitFinal
+    if awaitFinal == nil {
+      errorText = nil; lastSummary = ""; failures = 0; ackState = .none
+      ackConfirmed = nil
+    }
     do {
       guard await AudioHealth().requestMic() else { errorText = "Microphone access denied"; return }
       try await AudioHealth.activateSession()
@@ -76,7 +84,17 @@ private final class DecoderPump: @unchecked Sendable {
         }
       }
       eng.prepare(); try eng.start()
-      engine = eng; status = .waiting
+      engine = eng
+      if awaitFinal == nil { status = .waiting }
+      if awaitFinal != nil {
+        timeoutTask = Task { @MainActor [weak self] in
+          try? await Task.sleep(for: .seconds(15))
+          guard !Task.isCancelled, let self, self.awaitFinal != nil else { return }
+          self.awaitFinal = nil; self.ackState = .sent
+          self.log?.add(LogEntry(kind: "Final timeout", bytes: 0, checksumOK: false, note: "no closing signal from sender in 15 s"))
+          self.stop()
+        }
+      }
       if awaitAck != nil {
         timeoutTask = Task { @MainActor [weak self] in
           try? await Task.sleep(for: .seconds(14))
@@ -98,15 +116,15 @@ private final class DecoderPump: @unchecked Sendable {
 
   /// Stops everything, including any scheduled confirmation.
   func cancelAll() {
-    ackTask?.cancel(); timeoutTask?.cancel(); ackTx.cancel()
-    pending = nil; stop()
+    ackTask?.cancel(); timeoutTask?.cancel(); ackTx.cancel(); fx.stop()
+    pending = nil; awaitFinal = nil; finalizing = false; stop()
   }
 
   /// Forgets everything received so the next Listen starts a brand new sync session.
   func resetSession() {
     cancelAll()
     status = .idle; lastPacket = nil; lastTable = nil; lastSummary = ""; lastRawOffsetMs = nil; lastFrameSignal = nil
-    failures = 0; errorText = nil; ackState = .none; ackConfirmed = nil
+    failures = 0; errorText = nil; ackState = .none; ackConfirmed = nil; finalizing = false
     previousRawOffset = nil; appliedOffsetMs = 0; awaitAck = nil
   }
 
@@ -186,11 +204,21 @@ private final class DecoderPump: @unchecked Sendable {
 
   @MainActor private func handleAck(_ f: Law5Decoder.Frame, entry: LogEntry, log: AttemptLog) {
     var e = entry; e.kind = "Receive ACK"
-    guard let want = awaitAck, let ack = Law5Ack(payload: f.payload) else { return }   // stray ACK
+    guard let ack = Law5Ack(payload: f.payload) else { return }
+    if ack.isFinal {                                            // the sender heard our confirmation
+      guard let fw = awaitFinal, ack.counter == fw.counter, ack.crcEcho == fw.crc else { return }
+      e.kind = "Receive Final"; e.note = "#\(ack.counter) handshake complete"; log.add(e)
+      awaitFinal = nil; timeoutTask?.cancel(); ackState = .complete; stop()
+      let volume = settings?.config.volume ?? 0.8
+      Task { @MainActor [weak self] in await self?.fx.playAndWait(Law5Encoder.confirmFanfare(volume: volume)) }
+      return
+    }
+    guard let want = awaitAck else { return }                   // stray ACK
     if ack.counter == want.counter && want.crcs.contains(ack.crcEcho) {
       e.note = "#\(ack.counter) CRC \(String(ack.crcEcho, radix: 16)) matches"; log.add(e)
       ackConfirmed = true; status = .decoded
       timeoutTask?.cancel(); stop()
+      startFinalSequence(counter: ack.counter, crc: ack.crcEcho)
     } else {
       e.note = "ACK mismatch #\(ack.counter)"; e.checksumOK = false; log.add(e)
     }
@@ -212,6 +240,32 @@ private final class DecoderPump: @unchecked Sendable {
     var cfg = settings.config; cfg.repeats = 2
     let ack = Law5Ack(counter: p.counter, crcEcho: p.crc)
     await ackTx.transmit(config: cfg, label: "Send ACK", trigger: "auto reply to message #\(p.counter)") { _, _ in ack.serialize() }
-    ackState = ackTx.status == .done ? .sent : .failed
+    guard ackTx.status == .done else { ackState = .failed; return }
+    ackState = .sent
+    // Keep listening: the sender answers with a closing signal once it has heard this confirmation.
+    ackState = .awaitingFinal
+    await start(settings: settings, log: log ?? AttemptLog(), awaitFinal: (p.counter, p.crc))
+  }
+
+  /// Sender side, after a confirmation: tell the receiver it was heard, then whistle.
+  @MainActor private func startFinalSequence(counter: UInt8, crc: UInt16) {
+    guard let settings else { return }
+    finalizing = true
+    ackTask?.cancel()
+    ackTask = Task { @MainActor [weak self] in
+      guard let self else { return }
+      defer { self.finalizing = false }
+      // Let the receiver finish its second confirmation copy and switch its microphone on.
+      let c = settings.config
+      let wait = c.airtimeSeconds(forFrameBytes: 8) + (c.r2Style ? 0.24 : 0) + c.gapMs / 1000 + 0.15 + 1.0
+      try? await Task.sleep(for: .seconds(wait))
+      guard !Task.isCancelled else { return }
+      var cfg = c; cfg.repeats = 1
+      let fin = Law5Ack(counter: counter, crcEcho: crc, isFinal: true)
+      await self.ackTx.transmit(config: cfg, label: "Send Final", trigger: "handshake confirmed") { _, _ in fin.serialize() }
+      guard !Task.isCancelled else { return }
+      self.log?.add(LogEntry(kind: "Handshake complete", bytes: 0, checksumOK: true, note: "#\(counter) confirmed, closing signal sent"))
+      await self.fx.playAndWait(Law5Encoder.confirmFanfare(volume: c.volume))
+    }
   }
 }

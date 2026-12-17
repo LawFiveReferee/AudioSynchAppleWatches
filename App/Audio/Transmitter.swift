@@ -40,20 +40,33 @@ import WatchKit
       eng.attach(player); eng.connect(player, to: eng.mainMixerNode, format: fmt)
       try eng.start()
 
-      let lead = 0.8
+      // Playback is scheduled `lead` seconds ahead, which must outlast building the audio (long tables
+      // take a while). If building was too slow, build again with a longer lead.
       let latency = AVAudioSession.sharedInstance().outputLatency
-      let nowMs = Clock.nowMs
-      let hostNow = mach_absolute_time()
-      // Sample 0 leaves the speaker at (now + lead + output latency); stamps derive from that.
-      let startMs = nowMs + lead * 1000 + latency * 1000
-      var crcs: Set<UInt16> = []
-      let burst = Law5Encoder.makeBurst(config: config, startClockMs: startMs) { copy, stamp in
-        let payload = build(copy, stamp)
-        let f = Law5Framing.frame(payload: payload)
-        crcs.insert((UInt16(f[f.count - 2]) << 8) | UInt16(f[f.count - 1]))
-        return payload
+      let introSeconds = config.r2Style ? 0.6 : 0.15          // whistle or silence before the first preamble
+      func buildBurst(lead: Double) -> (burst: Law5Encoder.Burst, hostNow: UInt64, began: Date, took: Double, crcs: Set<UInt16>) {
+        let began = Date()
+        let nowMs = Clock.nowMs
+        let hostNow = mach_absolute_time()
+        // Sample 0 leaves the speaker at (now + lead + output latency); stamps derive from that.
+        let startMs = nowMs + lead * 1000 + latency * 1000
+        var crcs: Set<UInt16> = []
+        let burst = Law5Encoder.makeBurst(config: config, startClockMs: startMs, leadSeconds: introSeconds) { copy, stamp in
+          let payload = build(copy, stamp)
+          let f = Law5Framing.frame(payload: payload)
+          crcs.insert((UInt16(f[f.count - 2]) << 8) | UInt16(f[f.count - 1]))
+          return payload
+        }
+        return (burst, hostNow, began, Date().timeIntervalSince(began), crcs)
       }
-      sentCRCs = crcs
+      var lead = 0.35
+      var built = buildBurst(lead: lead)
+      for _ in 0..<2 where built.took >= lead - 0.1 {
+        lead = built.took * 1.5 + 0.4
+        built = buildBurst(lead: lead)
+      }
+      let burst = built.burst, hostNow = built.hostNow, playBegan = built.began
+      sentCRCs = built.crcs
       guard let buf = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: AVAudioFrameCount(burst.samples.count)) else {
         throw NSError(domain: "Law5", code: 1, userInfo: [NSLocalizedDescriptionKey: "Buffer allocation failed"])
       }
@@ -64,9 +77,8 @@ import WatchKit
       player.play(at: AVAudioTime(hostTime: hostNow + AVAudioTime.hostTime(forSeconds: lead)))
       status = .playing
 
-      let began = Date()
       while !Task.isCancelled {
-        let t = Date().timeIntervalSince(began) - lead
+        let t = Date().timeIntervalSince(playBegan) - lead
         progress = min(1, max(0, t / burst.durationSeconds))
         bytesSent = Int(Double(totalBytes) * progress)
         if t >= burst.durationSeconds { break }
