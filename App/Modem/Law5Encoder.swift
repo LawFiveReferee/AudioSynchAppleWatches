@@ -18,10 +18,10 @@ public enum Law5Encoder {
 
   /// Builds `config.repeats` copies back to back.
   /// - startClockMs: Unix ms at which sample 0 will leave the speaker.
-  /// - payloadForCopy: called per copy with the Unix ms at which THAT copy's preamble starts
+  /// - payloadForCopy: called per copy with the copy index and the Unix ms at which THAT copy's preamble starts
   ///   (embed it as the sender clock stamp). Must return equal-length payloads.
   public static func makeBurst(config: Law5ModemConfig, startClockMs: Double,
-                               payloadForCopy: (Int64) -> [UInt8]) -> Burst {
+                               payloadForCopy: (Int, Int64) -> [UInt8]) -> Burst {
     let sr = sampleRate
     let lead = Int(0.15 * sr)
     let gap = Int(config.gapMs / 1000 * sr)
@@ -30,7 +30,7 @@ public enum Law5Encoder {
     for copy in 0..<max(1, config.repeats) {
       let preambleStartSample = out.count
       let stamp = Int64((startClockMs + Double(preambleStartSample) / sr * 1000).rounded())
-      let frame = Law5Framing.frame(payload: payloadForCopy(stamp))
+      let frame = Law5Framing.frame(payload: payloadForCopy(copy, stamp))
       frameLen = frame.count
       let symbols = config.preambleTones + Law5Framing.encodeSymbols(frame: frame, bitsPerSymbol: config.bitsPerSymbol)
       out += synthesize(symbols: symbols, config: config)

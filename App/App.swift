@@ -4,7 +4,7 @@ import SwiftUI
 struct AppDefinition: App {
   @State private var settings = AppSettings()
   @State private var timer = MatchTimer()
-  @State private var log = AttemptLog()
+  @State private var log: AttemptLog = { let l = AttemptLog(); AttemptLogHub.log = l; return l }()
   @State private var health = AudioHealth()
   @State private var receiver = Receiver()
   @State private var transmitter = Transmitter()

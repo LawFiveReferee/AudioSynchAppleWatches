@@ -8,18 +8,20 @@ import SwiftUI
   var bytesSent = 0
   var totalBytes = 0
   var airtime: Double = 0
+  /// CRC-16 of every frame (one per copy) of the last transmission; an ACK must echo one of these.
+  var sentCRCs: Set<UInt16> = []
   private var engine: AVAudioEngine?
-  private var task: Task<Void, Never>?
 
-  func cancel() { task?.cancel(); teardown(); status = .idle }
+  func cancel() { teardown(); status = .idle }
 
   private func teardown() { engine?.stop(); engine = nil }
 
+  /// Plays `config.repeats` copies. `build` returns the payload for (copy index, sender clock stamp).
   /// WHISTLE DETECTOR HOOK: a real referee app would pause its whistle detector before this
   /// call and resume it after `transmit` returns, so the app does not hear its own modem.
   @MainActor
-  func transmit(packet: Law5Packet, config: Law5ModemConfig, log: AttemptLog) async {
-    status = .preparing; progress = 0; bytesSent = 0
+  func transmit(config: Law5ModemConfig, label: String = "Send", build: @escaping (Int, Int64) -> [UInt8]) async {
+    status = .preparing; progress = 0; bytesSent = 0; sentCRCs = []
     do {
       try await AudioHealth.activateSession()
       let eng = AVAudioEngine(); engine = eng
@@ -34,9 +36,14 @@ import SwiftUI
       let hostNow = mach_absolute_time()
       // Sample 0 leaves the speaker at (now + lead + output latency); stamps derive from that.
       let startMs = nowMs + lead * 1000 + latency * 1000
-      let burst = Law5Encoder.makeBurst(config: config, startClockMs: startMs) { stamp in
-        var p = packet; p.senderClockMs = stamp; return p.serialize()
+      var crcs: Set<UInt16> = []
+      let burst = Law5Encoder.makeBurst(config: config, startClockMs: startMs) { copy, stamp in
+        let payload = build(copy, stamp)
+        let f = Law5Framing.frame(payload: payload)
+        crcs.insert((UInt16(f[f.count - 2]) << 8) | UInt16(f[f.count - 1]))
+        return payload
       }
+      sentCRCs = crcs
       guard let buf = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: AVAudioFrameCount(burst.samples.count)) else {
         throw NSError(domain: "Law5", code: 1, userInfo: [NSLocalizedDescriptionKey: "Buffer allocation failed"])
       }
@@ -57,10 +64,13 @@ import SwiftUI
       }
       progress = 1; bytesSent = totalBytes
       teardown(); status = .done
-      log.add(LogEntry(kind: "Send", bytes: totalBytes, airtimeSec: burst.durationSeconds,
+      AttemptLogHub.log?.add(LogEntry(kind: label, bytes: totalBytes, airtimeSec: burst.durationSeconds,
                        note: String(format: "%dx%dB, out-lat %.0fms", burst.copies, burst.frameBytes, latency * 1000)))
     } catch {
       teardown(); status = .failed(error.localizedDescription)
     }
   }
 }
+
+/// Lets audio classes write to the shared log without threading it through every call.
+enum AttemptLogHub { static var log: AttemptLog? }

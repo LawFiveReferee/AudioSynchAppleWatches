@@ -2,11 +2,12 @@
 // Self-contained: no UI dependencies. Compact binary payload for the Law 5 audio sync modem.
 //
 // Payload layout (big-endian), `payload` excludes the length byte and CRC that the framing adds:
-//   0  version           UInt8
+//   0  version           UInt8   (2)
 //   1  counter           UInt8   (message counter, wraps)
-//   2  flags             UInt8   bit0 = match state present
-//   3  formatID          UInt8   index into Law5Format.all
-//   4  changedMask       UInt8   bit n set => settings field n differs from the format default and follows
+//   2  flags             UInt8   bit0 = match state present, bit1 = ACK (see Law5Ack)
+//   3  copy              UInt8   high nibble = copy index, low nibble = copy count
+//   4  formatID          UInt8   index into Law5Format.all
+//   5  changedMask       UInt8   bit n set => settings field n differs from the format default and follows
 //        bit0 halfLengthMin(1) bit1 extraTimeLengthMin(1) bit2 halftimeLengthMin(1) bit3 breakType(1)
 //        bit4 breakIntervalMin(1) bit5 stoppageMode(1) bit6 secondHalfOverrideMin(1) bit7 mustEndByMinutes(2)
 //   .. delta values in bit order
@@ -128,7 +129,7 @@ public struct Law5MatchState: Equatable, Codable {
 }
 
 public struct Law5Packet: Equatable {
-  public static let currentVersion: UInt8 = 1
+  public static let currentVersion: UInt8 = 2
 
   public var version: UInt8 = Law5Packet.currentVersion
   public var counter: UInt8
@@ -136,6 +137,8 @@ public struct Law5Packet: Equatable {
   public var settings: Law5Settings
   public var senderClockMs: Int64 = 0       // stamped by the encoder per copy
   public var state: Law5MatchState?
+  public var copyIndex: UInt8 = 0           // which repeat of the burst this is (set per copy)
+  public var copyCount: UInt8 = 1           // total repeats in the burst
 
   public init(counter: UInt8, formatID: Int, settings: Law5Settings, state: Law5MatchState?) {
     self.counter = counter; self.formatID = formatID; self.settings = settings; self.state = state
@@ -144,7 +147,7 @@ public struct Law5Packet: Equatable {
   // MARK: Serialize
 
   public func serialize() -> [UInt8] {
-    var b: [UInt8] = [version, counter, state == nil ? 0 : 1, UInt8(truncatingIfNeeded: formatID)]
+    var b: [UInt8] = [version, counter, state == nil ? 0 : 1, (copyIndex << 4) | (copyCount & 0xF), UInt8(truncatingIfNeeded: formatID)]
     let base = Law5Format.format(id: formatID)?.defaults ?? settings
     var mask: UInt8 = 0
     var delta: [UInt8] = []
@@ -186,7 +189,7 @@ public struct Law5Packet: Equatable {
       i += n; return v
     }
     guard let ver = byte(), ver == Law5Packet.currentVersion,
-          let cnt = byte(), let flags = byte(), let fid = byte(), let mask = byte(),
+          let cnt = byte(), let flags = byte(), flags & 2 == 0, let copy = byte(), let fid = byte(), let mask = byte(),
           let format = Law5Format.format(id: Int(fid)) else { return nil }
     var s = format.defaults
     if mask & 1 != 0 { guard let v = byte() else { return nil }; s.halfLengthMin = Int(v) }
@@ -207,9 +210,27 @@ public struct Law5Packet: Equatable {
     }
     self.version = ver; self.counter = cnt; self.formatID = Int(fid); self.settings = s
     self.senderClockMs = Int64(clock); self.state = st
+    self.copyIndex = copy >> 4; self.copyCount = max(1, copy & 0xF)
   }
+
+  /// True if the payload is an acknowledgement rather than match data.
+  public static func isAck(_ payload: [UInt8]) -> Bool { payload.count >= 3 && payload[2] & 2 != 0 }
 
   private static func put(_ b: inout [UInt8], _ v: UInt64, bytes n: Int) {
     for k in stride(from: n - 1, through: 0, by: -1) { b.append(UInt8((v >> UInt64(8 * k)) & 0xFF)) }
+  }
+}
+
+/// Receiver -> sender confirmation: echoes the message counter and the CRC-16 of the frame it decoded.
+public struct Law5Ack: Equatable {
+  public var counter: UInt8
+  public var crcEcho: UInt16
+  public init(counter: UInt8, crcEcho: UInt16) { self.counter = counter; self.crcEcho = crcEcho }
+  public func serialize() -> [UInt8] {
+    [Law5Packet.currentVersion, counter, 2, UInt8(crcEcho >> 8), UInt8(crcEcho & 0xFF)]
+  }
+  public init?(payload p: [UInt8]) {
+    guard p.count >= 5, p[0] == Law5Packet.currentVersion, p[2] & 2 != 0 else { return nil }
+    counter = p[1]; crcEcho = (UInt16(p[3]) << 8) | UInt16(p[4])
   }
 }

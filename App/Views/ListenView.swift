@@ -13,6 +13,7 @@ struct ListenView: View {
       Section("Status") {
         Label(rx.status.rawValue, systemImage: icon).foregroundStyle(color)
         if let e = rx.errorText { Text(e).font(.footnote).foregroundStyle(.red) }
+        if rx.ackState != .none { Label(rx.ackState.rawValue, systemImage: "arrow.left.arrow.right").font(.footnote).foregroundStyle(rx.ackState == .sent ? .green : .secondary) }
         if rx.failures > 0 { Text("Checksum failures: \(rx.failures)").font(.footnote).foregroundStyle(.secondary) }
       }
       if rx.status == .decoded, let p = rx.lastPacket {
@@ -28,9 +29,9 @@ struct ListenView: View {
       }
     }
     .navigationTitle("Listen")
-    .task { await rx.start(settings: settings, log: log) }
+    .task { if !rx.handshakeInProgress && rx.ackState == .none { await rx.start(settings: settings, log: log) } }
     .onChange(of: rx.decodedTick) { path.append(.accept) }
-    .onDisappear { rx.stop() }
+    .onDisappear { rx.leave() }
   }
 
   private var icon: String {

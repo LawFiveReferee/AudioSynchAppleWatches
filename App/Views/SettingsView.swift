@@ -14,19 +14,19 @@ struct SettingsView: View {
 
       Section {
         setting(help: "Bits carried by each tone. 2 = 4 tones, 3 = 8, 4 = 16. More bits is faster but the tones are harder to tell apart.") {
-          Stepper("Bits/symbol: \(s.config.bitsPerSymbol)", value: $s.config.bitsPerSymbol, in: 2...4)
+          StepRow(title: "Bits/symbol", value: Binding(get: { Double(s.config.bitsPerSymbol) }, set: { s.config.bitsPerSymbol = Int($0) }), range: 2...4, step: 1, unit: "")
         }
         setting(help: "Gap in Hz between neighbouring tones. Wider is more robust to noise but uses more of the frequency band.") {
-          Stepper("Tone spacing: \(Int(s.config.toneSpacing)) Hz", value: $s.config.toneSpacing, in: 50...300, step: 10)
+          StepRow(title: "Tone spacing", value: $s.config.toneSpacing, range: 50...300, step: 10, unit: " Hz")
         }
         setting(help: "How long each tone plays. Shorter is faster; longer survives echo and noise better.") {
-          Stepper("Symbol: \(Int(s.config.symbolMs)) ms", value: $s.config.symbolMs, in: 25...150, step: 5)
+          StepRow(title: "Symbol length", value: $s.config.symbolMs, range: 25...150, step: 5, unit: " ms")
         }
         setting(help: "Lowest tone frequency. The other tones step up from here by the tone spacing. Keep the top of the band under about 4 kHz.") {
-          Stepper("Start tone: \(Int(s.config.baseFrequency)) Hz", value: $s.config.baseFrequency, in: 800...2000, step: 100)
+          StepRow(title: "Start tone", value: $s.config.baseFrequency, range: 800...2000, step: 100, unit: " Hz")
         }
         setting(help: "Copies of the message sent back to back. The receiver uses the first good copy. More is more reliable but takes longer.") {
-          Stepper("Repeats: \(s.config.repeats)", value: $s.config.repeats, in: 1...5)
+          StepRow(title: "Repeats", value: Binding(get: { Double(s.config.repeats) }, set: { s.config.repeats = Int($0) }), range: 1...5, step: 1, unit: "")
         }
         setting(help: "On: tones slide into each other with a little warble and a rising chirp after each copy, like a droid. Sound only; the data is the same.") {
           Toggle("R2-style sound", isOn: $s.config.r2Style)
@@ -48,6 +48,7 @@ struct SettingsView: View {
 
       Button("Reset to defaults", role: .destructive) { s.resetModem() }
     }
+    .dynamicTypeSize(...DynamicTypeSize.small)
     .navigationTitle("Settings")
   }
 
@@ -59,6 +60,31 @@ struct SettingsView: View {
     VStack(alignment: .leading, spacing: 4) {
       control().font(.footnote)
       Text(help).font(.caption2).foregroundStyle(.secondary)
+    }
+  }
+}
+
+/// Compact − / + row. watchOS's own Stepper ignores font size in a Form, so this keeps text small.
+struct StepRow: View {
+  let title: String
+  @Binding var value: Double
+  let range: ClosedRange<Double>
+  let step: Double
+  let unit: String
+
+  var body: some View {
+    VStack(spacing: 2) {
+      Text(title).font(.footnote)
+      HStack {
+        Button { value = max(range.lowerBound, value - step) } label: { Image(systemName: "minus") }
+          .accessibilityLabel("Decrease \(title)")
+        Spacer()
+        Text("\(Int(value))\(unit)").font(.footnote.weight(.semibold)).monospacedDigit()
+        Spacer()
+        Button { value = min(range.upperBound, value + step) } label: { Image(systemName: "plus") }
+          .accessibilityLabel("Increase \(title)")
+      }
+      .buttonStyle(.bordered).controlSize(.mini).labelStyle(.iconOnly)
     }
   }
 }

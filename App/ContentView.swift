@@ -20,6 +20,7 @@ struct ContentView: View {
           .font(.caption2).foregroundStyle(.secondary)
           .frame(maxWidth: .infinity)
           .listRowBackground(Color.clear)
+          .listRowInsets(EdgeInsets())
           .accessibilityLabel("Version \(Self.versionString)")
         NavigationLink(value: Route.send) { Label("Send", systemImage: "speaker.wave.3.fill") }
         NavigationLink(value: Route.listen) { Label("Listen", systemImage: "mic.fill") }
@@ -29,6 +30,7 @@ struct ContentView: View {
           NavigationLink(value: Route.timer) { Label("Match Timer", systemImage: "timer") }
         }
       }
+      .environment(\.defaultMinListRowHeight, 0)
       .navigationTitle("Law5 Sync")
       .navigationDestination(for: Route.self) { route in
         switch route {

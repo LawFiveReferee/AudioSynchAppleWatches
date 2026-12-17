@@ -6,6 +6,7 @@ struct SendView: View {
   @Environment(MatchTimer.self) private var timer
   @Environment(AttemptLog.self) private var log
   @Environment(Transmitter.self) private var tx
+  @Environment(Receiver.self) private var rx
 
   @AppStorage("scenario") private var scenarioRaw = Scenario.full.rawValue
   @AppStorage("formatID") private var formatID = 0
@@ -43,7 +44,7 @@ struct SendView: View {
       }
     }
     .navigationTitle("Send")
-    .onDisappear { tx.cancel() }
+    .onDisappear { tx.cancel(); rx.leave() }
   }
 
   @ViewBuilder private var statusRows: some View {
@@ -53,9 +54,23 @@ struct SendView: View {
       ProgressView(value: tx.progress)
       Text("\(tx.bytesSent) / \(tx.totalBytes) bytes").monospacedDigit().font(.footnote)
       Text(String(format: "Airtime %.1f s · %d×", tx.airtime, settings.config.repeats)).font(.footnote).foregroundStyle(.secondary)
-      if tx.status == .done { Label("Sent", systemImage: "checkmark.circle.fill").foregroundStyle(.green) }
+      if tx.status == .done {
+        Label("Sent", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+        confirmationRow
+      }
     case .failed(let m): Text(m).foregroundStyle(.red).font(.footnote)
     case .idle: EmptyView()
+    }
+  }
+
+  @ViewBuilder private var confirmationRow: some View {
+    if rx.ackConfirmed == true {
+      Label("Confirmed by receiver", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
+    } else if rx.ackConfirmed == false {
+      Label("No confirmation. Send again.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+    } else {
+      HStack { ProgressView(); Text("Listening for confirmation…").font(.footnote) }
+      LevelMeter(level: rx.level)
     }
   }
 
@@ -67,8 +82,19 @@ struct SendView: View {
     let (sett, state) = scenario.build(formatID: fid, settings: s, timer: timer, nowMs: Clock.nowMs)
     let packet = Law5Packet(counter: settings.nextCounter(), formatID: fid, settings: sett, state: state)
     sentPacket = packet
+    rx.cancelAll(); rx.ackConfirmed = nil
     // The sender's own timer starts from exactly what it sends.
     if scenario != .live { timer.load(formatID: fid, settings: sett, state: state) }
-    Task { await tx.transmit(packet: packet, config: settings.config, log: log) }
+    let cfg = settings.config
+    Task {
+      await tx.transmit(config: cfg) { copy, stamp in
+        var p = packet; p.senderClockMs = stamp; p.copyIndex = UInt8(copy); p.copyCount = UInt8(cfg.repeats)
+        return p.serialize()
+      }
+      // Handshake: as soon as our burst ends, listen for the receiver's checksum reply.
+      if tx.status == .done {
+        await rx.start(settings: settings, log: log, awaitAck: (packet.counter, tx.sentCRCs))
+      }
+    }
   }
 }
