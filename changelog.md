@@ -1,12 +1,13 @@
 # AudioSynch Apple Watches — Changelog
 (formerly "Law5 Audio Sync Prototype")
 
-**Version:** 0.3.4  **Build:** 1 (not yet uploaded; 0.2.6 build 1 is in TestFlight)
+**Version:** 0.3.4  **Build:** 1 (uploaded to TestFlight 2026-12-17; includes everything since 0.2.6)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** https://github.com/LawFiveReferee/AudioSynchAppleWatches
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
 
 ## 0.3.4 (build 1) — 2026-12-17
+- Fixed a build error that only appears when archiving for a real watch (its processor uses 32-bit integers): a constant in the click generator overflowed. Simulator builds did not catch it.
 - Removed the Pitch (Octave lower) setting added in 0.3.2, because the listening watch cannot tell which pitch the sender used (it would have to run two decoders at once, doubling the decoding work and battery use), so both watches had to be set the same by hand. The octave-lower R2 filler tones from 0.3.3 stay. Start tone range is back to 800–2000 Hz, and the octave-lower sample file is deleted. Settings saved by 0.3.2 or 0.3.3 builds that chose Octave lower were never uploaded to TestFlight.
 
 ## 0.3.3 (build 1) — 2026-12-17

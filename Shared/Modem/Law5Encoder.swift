@@ -122,7 +122,7 @@ public enum Law5Encoder {
     var out = [Float](repeating: 0, count: n)
     let amp = Double(max(0, min(1, config.volume))) * 0.6
     let count = max(1, min(4, Int(Double(n) / sr / 0.045)))
-    var rng = UInt32(truncatingIfNeeded: 0x9E3779B1 &* (seed + 1))
+    var rng: UInt32 = 0x9E3779B1 &* UInt32(truncatingIfNeeded: seed + 1)   // UInt32 math: the watch has 32-bit Int
     let usable = Int(Double(n) * 0.8)
     for c in 0..<count {
       let start = Int(0.01 * sr) + c * max(1, usable / count)
