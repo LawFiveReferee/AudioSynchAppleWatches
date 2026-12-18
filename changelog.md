@@ -11,6 +11,8 @@
 - The sound is rendered to stay below the lowest modem tone (start tone minus 150 Hz, harmonics included) and stops the moment the reply's preamble is heard, so it should not disturb decoding. **Needs real-watch testing**: playing a sound while the microphone is on is new, and the watch speaker is weak at low pitch. If decoding gets worse, set While waiting to Haptic or Off.
 - Open-source structure: `Shared/Modem/Law5WaitingSounds.swift` is self-contained (Foundation only). Add a style by writing a `WaitingSoundStyle` struct and appending it to `WaitingSounds.all`. `App/Audio/WaitingFeedback.swift` plays them (haptic type and pace are two constants at its top). Each wait is logged ("Waiting sound" + style name).
 
+- Docs and samples (no app change): `CONTRIBUTING.md`, `docs/release-notes-v0.5.0.md`, README sections "Hear it" and "Use it in your own watch app", and a simulated stereo session recording in `Samples/` (left = sender, right = receiver) with a timeline and decode check.
+
 ## 0.4.0 (build 1) — 2026-12-17
 - **Equalizer and x / y progress.** Send and Listen show a HUD equalizer (14 bands, 400 Hz–4 kHz) with a progress bar and "x / y bytes". Send: under the Stop Sending button; it shows the speaker while sending and the microphone while getting the reply. Listen: above the microphone meter, in the same card. The decoder now reports how many symbols of the incoming frame it has demodulated, so received bytes count up once the length byte is decoded.
 - **Status in the title.** The title beside the back button is now the status. Listen: Ready, Receiving, Replying, Confirming, Done. Send: Ready, Sending, Getting reply, Confirming, Done. Also Error, Stopped (Listen) and No reply (Send).

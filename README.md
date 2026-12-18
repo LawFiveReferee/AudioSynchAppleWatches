@@ -6,10 +6,18 @@ It is a watchOS app with a minimal iPhone companion app, distributed through Tes
 
 > **Status:** experimental. The first watch-to-watch tests worked. Later features (R2-style sound, confirmation handshake, timer screens) have had limited real-world testing. Expect rough edges.
 
+## Hear it
+
+[`Samples/Simulated-session-stereo.m4a`](Samples/Simulated-session-stereo.m4a) (also as `.wav`) is a simulated session made with the project's own encoder: the left channel is the sending watch, the right channel is the receiving watch. Use headphones. You hear a first attempt that gets no answer (with the sender's purring waiting sound), a second attempt, the receiver's confirmation, the sender's closing signal and the R2-style chirps and whistle on both watches. [`Samples/Simulated-session-stereo.md`](Samples/Simulated-session-stereo.md) has the timeline and the decode check.
+
+## Use it in your own watch app
+
+The modem is plain Swift with no UI and no third-party code, in `Shared/Modem/`. You can copy that folder into your own watchOS (or iOS) project. `Law5Encoder` turns bytes into audio samples, `Law5Decoder` turns microphone samples back into bytes, and `Law5Packet` / `Law5TablePacket` are example message formats. `App/Audio/Transmitter.swift` and `App/Audio/Receiver.swift` show how to play and record them, and how the confirmation handshake works. Your own message format only needs to turn into a byte array of at most 200 bytes.
+
 ## How it works
 
 - **Modem.** Multi-frequency shift keying (MFSK): 4 to 16 tones starting at 1200 Hz, 2 to 4 bits per symbol, 30 ms symbols by default. Every message starts with a known preamble used for detection and timing.
-- **Error handling.** Hamming(8,4) forward error correction with interleaving, plus a CRC-16 on the frame. A full message is about 43 bytes and is sent twice by default.
+- **Error handling.** Hamming(8,4) forward error correction with interleaving, plus a CRC-16 on the frame. A full message is about 43 bytes and is sent once by default; the sender resends it if the receiver does not confirm.
 - **Payload.** A format ID, a list of only the settings that differ from that format's defaults, an optional match state (period, period start, stoppage), a message counter and a protocol version.
 - **Clock sync.** The sender stamps its clock into each copy at the start of its preamble. The receiver measures when that preamble arrived and computes a clock offset, which can be switched on or off in Settings. The timer is anchored to wall-clock times rather than counting, so elapsed time is always `now − period start`.
 - **Confirmation.** After the last copy, the receiving watch plays back the message counter and CRC. The sending watch listens right after its own burst and shows "Confirmed by receiver" when they match. A message is sent once; if the receiver reports a checksum error, or no confirmation arrives, the watch sends it again, up to 5 attempts. The sender then sends a short closing signal so the receiver knows its confirmation was heard (a three-way handshake), and both watches play the confirmation whistle.
@@ -56,7 +64,7 @@ You need Xcode with the watchOS 26 SDK and a physical Apple Watch for real tests
 2. Change the bundle identifiers of the iPhone and watch targets to your own, and set your development team. The identifiers in this repository belong to the original author's App Store Connect account.
 3. Build the iPhone scheme to install both apps, and allow microphone access on the watch when asked.
 
-The built-in format list in `App/Modem/Law5Packet.swift` holds placeholder values.
+The built-in format list in `Shared/Modem/Law5Packet.swift` holds placeholder values.
 
 ## License
 
