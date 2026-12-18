@@ -15,33 +15,33 @@
       "kind": "folder",
       "path": "App",
       "target-membership": [
-        "New Project Watch App",
+        "AudioSync Apple Watches Watch App",
       ],
       "membership-exceptions": [
         {
-          "target": "New Project Watch App",
+          "target": "AudioSync Apple Watches Watch App",
           "exclusions": [
             "Info.plist",
           ],
         },
       ],
     },
-    { "kind": "folder", "path": "iPhoneApp", "target-membership": [ "New Project" ] },
+    { "kind": "folder", "path": "iPhoneApp", "target-membership": [ "AudioSync Apple Watches" ] },
     {
       "kind": "group",
       "name": "Products",
       "children": [
-        { "path": "<PRODUCTS>/New Project.app", "id": "6FCFE669AD08195F38AEBFAD", "type": "wrapper.application", "index": false },
-        { "path": "<PRODUCTS>/New Project Watch App.app", "id": "06A163E7124BF1E1AB76966E", "type": "wrapper.application", "index": false, "target-membership": [ { "build-phase": "New Project/copy/Embed Watch Content", "header-preservation": "remove-on-copy" } ] },
+        { "path": "<PRODUCTS>/AudioSync Apple Watches.app", "id": "6FCFE669AD08195F38AEBFAD", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/AudioSync Apple Watches Watch App.app", "id": "06A163E7124BF1E1AB76966E", "type": "wrapper.application", "index": false, "target-membership": [ { "build-phase": "AudioSync Apple Watches/copy/Embed Watch Content", "header-preservation": "remove-on-copy" } ] },
       ],
     },
-    { "kind": "folder", "path": "Shared", "target-membership": [ "New Project", "New Project Watch App" ] },
+    { "kind": "folder", "path": "Shared", "target-membership": [ "AudioSync Apple Watches", "AudioSync Apple Watches Watch App" ] },
   ],
   "targets": [
     {
-      "name": "New Project Watch App",
+      "name": "AudioSync Apple Watches Watch App",
       "id": "DA001DE80FDFA120EEA299D6",
-      "product": "Products/New Project Watch App.app",
+      "product": "Products/AudioSync Apple Watches Watch App.app",
       "product-type": "application",
       "legacy-provisioning-style": "automatic",
       "legacy-team-id": "2JJNKVL7R4",
@@ -54,7 +54,7 @@
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CURRENT_PROJECT_VERSION": "1",
         "INFOPLIST_FILE": "App/Info.plist",
-        "MARKETING_VERSION": "0.3.8",
+        "MARKETING_VERSION": "0.5.0",
         "PRODUCT_BUNDLE_IDENTIFIER": "app.bitrig.edstockly.newproject.watchkitapp",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "SDKROOT": "watchos",
@@ -64,14 +64,14 @@
         "WATCHOS_DEPLOYMENT_TARGET": "26.0",
       },
     }, {
-      "name": "New Project",
+      "name": "AudioSync Apple Watches",
       "id": "DABFF7B1B589EBC2B3F90E6E",
-      "product": "Products/New Project.app",
+      "product": "Products/AudioSync Apple Watches.app",
       "product-type": "application",
       "legacy-provisioning-style": "automatic",
       "legacy-team-id": "2JJNKVL7R4",
       "dependencies": [
-        "New Project Watch App",
+        "AudioSync Apple Watches Watch App",
       ],
       "build-phases": [
         "compile-sources",
@@ -108,7 +108,7 @@
           "$(inherited)",
           "@executable_path/Frameworks",
         ],
-        "MARKETING_VERSION": "0.3.8",
+        "MARKETING_VERSION": "0.5.0",
         "PRODUCT_BUNDLE_IDENTIFIER": "app.bitrig.edstockly.newproject",
         "SDKROOT": "iphoneos",
         "SWIFT_EMIT_LOC_STRINGS": "YES",

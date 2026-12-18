@@ -9,11 +9,12 @@ import WatchKit
   var bytesSent = 0
   var totalBytes = 0
   var airtime: Double = 0
+  var bands: [Double] = Bands.silent   // equalizer bands of the sound being played (0...1), smoothed
   /// CRC-16 of every frame (one per copy) of the last transmission; an ACK must echo one of these.
   var sentCRCs: Set<UInt16> = []
   private var engine: AVAudioEngine?
 
-  func cancel() { teardown(); status = .idle }
+  func cancel() { teardown(); status = .idle; progress = 0; bytesSent = 0; bands = Bands.silent }
 
   private func teardown() { engine?.stop(); engine = nil }
 
@@ -22,7 +23,7 @@ import WatchKit
   /// call and resume it after `transmit` returns, so the app does not hear its own modem.
   @MainActor
   func transmit(config: Law5ModemConfig, label: String = "Send", trigger: String = "unknown", build: @escaping (Int, Int64) -> [UInt8]) async {
-    status = .preparing; progress = 0; bytesSent = 0; sentCRCs = []
+    status = .preparing; progress = 0; bytesSent = 0; sentCRCs = []; bands = Bands.silent
     // Record what started this transmission and whether the app was in front, to trace unexpected sends.
     let appState: String
     switch WKApplication.shared().applicationState {
@@ -82,8 +83,16 @@ import WatchKit
         progress = min(1, max(0, t / burst.durationSeconds))
         bytesSent = Int(Double(totalBytes) * progress)
         if t >= burst.durationSeconds { break }
-        try await Task.sleep(for: .milliseconds(100))
+        // Equalizer: analyse the 1024 samples that just left the speaker.
+        let end = min(burst.samples.count, Int(t * Law5Encoder.sampleRate))
+        let fresh: [Double]
+        if t > 0, end > 64 {
+          fresh = burst.samples.withUnsafeBufferPointer { Bands.analyze(UnsafeBufferPointer(rebasing: $0[max(0, end - 1024)..<end]), sampleRate: Law5Encoder.sampleRate) }
+        } else { fresh = Bands.silent }
+        bands = Bands.smooth(old: bands, new: fresh)
+        try await Task.sleep(for: .milliseconds(60))
       }
+      bands = Bands.silent
       progress = 1; bytesSent = totalBytes
       teardown(); status = .done
       AttemptLogHub.log?.add(LogEntry(kind: label, bytes: totalBytes, airtimeSec: burst.durationSeconds,

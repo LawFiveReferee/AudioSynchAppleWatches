@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
   @Environment(AppSettings.self) private var settings
   @Environment(ScaleTone.self) private var tone
+  @Environment(Receiver.self) private var rx
 
   var body: some View {
     @Bindable var s = settings
@@ -43,6 +44,18 @@ struct SettingsView: View {
         setting(help: "Plays the confirm sound now, so you can hear it without a handshake.") {
           Button("Preview confirm sound", systemImage: "play.fill") { Task { await tone.playAndWait(settings.confirmSamples()) } }
             .disabled(tone.playing)
+        }
+        setting(help: "What the sending watch does while it waits for the receiver's reply, so you know it is still working. Sound plays a quiet low sound (a purr, burble or hum, each used once before any repeats). Haptic taps your wrist about every second. The sound stays below the data tones and stops as soon as the reply starts.") {
+          Picker("While waiting", selection: $s.waitingMode) {
+            ForEach(WaitingFeedback.Mode.allCases) { Text($0.rawValue).tag($0) }
+          }
+        }
+        setting(help: "Tries the waiting feedback for a few seconds. Each press uses the next style.") {
+          Button(rx.waiting.active ? "Stop preview" : "Preview waiting feedback", systemImage: rx.waiting.active ? "stop.fill" : "play.fill") {
+            if rx.waiting.active { rx.waiting.stop() }
+            else { rx.waiting.begin(mode: settings.waitingMode == .off ? .both : settings.waitingMode, config: settings.config, seconds: 6) }
+          }
+          if rx.waiting.active, !rx.waiting.styleName.isEmpty { Text(rx.waiting.styleName).font(.caption2).foregroundStyle(.secondary) }
         }
         setting(help: "Loudness of the generated sound (\(Int(s.config.volume * 100))%). The watch's own volume must also be up.") {
           Slider(value: $s.config.volume, in: 0.1...1) { Text("Volume") }

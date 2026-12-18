@@ -23,6 +23,17 @@ By default the watches send the Law 5 referee settings and match state in a comp
 
 Home, Send, Listen, Accept, Timer, Log and Settings. The Timer shows the match clock and a summary of every setting sent or received. The Log records each attempt with quality, signal-to-noise, checksum result and clock offset.
 
+## Waiting feedback (adding your own style)
+
+While the sending watch waits for the receiver's reply it can play a quiet low sound, tap the wrist, do both, or do nothing (Settings > Modem > While waiting). Several sound styles take turns in random order, and none repeats until all have been used once.
+
+To add your own sound style, open `Shared/Modem/Law5WaitingSounds.swift` (Foundation only, so it works in any app):
+
+1. Write a struct that conforms to `WaitingSoundStyle`: an `id`, a `name`, and `render(seconds:sampleRate:ceilingHz:seed:)`, which returns mono `Float` samples. Loudness is matched for you. Keep every frequency, harmonics included, at or below `ceilingHz` so the sound never lands on the data tones the microphone is listening for.
+2. Add an instance to `WaitingSounds.all`.
+
+The haptic tap and its pace are two constants at the top of `App/Audio/WaitingFeedback.swift`. Audio samples of candidate styles are in `Samples/WaitingSounds/`.
+
 ## Project layout
 
 | Path | Contents |
@@ -33,7 +44,7 @@ Home, Send, Listen, Accept, Timer, Log and Settings. The Timer shows the match c
 | `App/Model/` | Settings, match timer, attempt log, send scenarios |
 | `App/Views/` | SwiftUI screens |
 | `iPhoneApp/` | The iPhone app: a table editor, and the carrier for the watch app |
-| `Samples/` | An audio sample of the R2-style sound |
+| `Samples/` | Audio samples: the R2-style sound and the waiting-sound candidates |
 | `changelog.md` | Version history |
 | `AudioSyncAppleWatches-*-manifest.md` | UI manifest of every screen |
 
@@ -41,7 +52,7 @@ Home, Send, Listen, Accept, Timer, Log and Settings. The Timer shows the match c
 
 You need Xcode with the watchOS 26 SDK and a physical Apple Watch for real tests (the simulator has no microphone input).
 
-1. Open `New Project.xcodeproj`.
+1. Open `AudioSync Apple Watches.xcodeproj`.
 2. Change the bundle identifiers of the iPhone and watch targets to your own, and set your development team. The identifiers in this repository belong to the original author's App Store Connect account.
 3. Build the iPhone scheme to install both apps, and allow microphone access on the watch when asked.
 

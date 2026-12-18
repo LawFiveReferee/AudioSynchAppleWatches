@@ -18,6 +18,7 @@ struct SendView: View {
   @State private var sentPacket: Law5Packet?
   @State private var sendTask: Task<Void, Never>?
   @State private var sending = false
+  @State private var entered = false        // false until this visit's fresh session has been set up
 
   private var scenario: Scenario { Scenario(rawValue: scenarioRaw) ?? .full }
   private var table: DataTable { store.table(id: tableID) }
@@ -34,6 +35,7 @@ struct SendView: View {
           Button(busy ? "Transmitting…" : "Transmit", systemImage: "waveform") { transmit() }
             .disabled(busy || tone.playing || tableBlocked || (table.isLaw5 && scenario == .live && !timer.active))
         }
+        if sending || tx.status != .idle { activityCard }
         if timer.active {
           Button("Open Timer", systemImage: "timer") { path.append(.timer) }
         }
@@ -61,7 +63,11 @@ struct SendView: View {
         }
       } }
     }
-    .navigationTitle("Send")
+    .navigationTitle(statusText)      // sits right of the back button
+    .task {
+      // Tapping Send on the home screen always starts a new session; nothing from the last one is kept.
+      if !entered { entered = true; sendTask?.cancel(); sending = false; tx.cancel(); rx.resetSession() }
+    }
     .onChange(of: rx.ackConfirmed) { _, confirmed in
       // Confirmation heard: this watch's timer is already running from what it sent, so show it.
       if confirmed == true, timer.active, path.last != .timer { path.append(.timer) }
@@ -81,12 +87,31 @@ struct SendView: View {
     }
   }
 
+  /// Equalizer and x / y progress: the speaker while sending, the microphone while waiting for the reply.
+  @ViewBuilder private var activityCard: some View {
+    let transmitting = tx.status == .preparing || tx.status == .playing
+    let listening = !transmitting && (sending || rx.finalizing)
+    ActivityCard(caption: listening ? "Reply" : "Sending",
+                 bands: listening ? rx.bands : tx.bands,
+                 done: listening ? rx.rxBytes : tx.bytesSent,
+                 total: listening ? rx.rxTotalBytes : tx.totalBytes)
+  }
+
+  private var statusText: String {
+    if case .failed = tx.status { return "Error" }
+    if rx.errorText != nil { return "Error" }
+    if rx.ackConfirmed == true { return rx.finalizing ? "Confirming" : "Done" }
+    if rx.ackConfirmed == false { return "No reply" }
+    if tx.status == .preparing || tx.status == .playing { return "Sending" }
+    if sending { return "Getting reply" }
+    return "Ready"
+  }
+
+
   @ViewBuilder private var statusRows: some View {
     switch tx.status {
     case .preparing: Text("Preparing…").foregroundStyle(.secondary)
     case .playing, .done:
-      ProgressView(value: tx.progress)
-      Text("\(tx.bytesSent) / \(tx.totalBytes) bytes").monospacedDigit().font(.footnote)
       Text(String(format: "Airtime %.1f s · %d×", tx.airtime, settings.config.repeats)).font(.footnote).foregroundStyle(.secondary)
       if rx.sendAttempt > 1 { Text("Attempt \(rx.sendAttempt) of \(rx.sendAttemptsMax)").font(.footnote).foregroundStyle(.orange) }
       if tx.status == .done {

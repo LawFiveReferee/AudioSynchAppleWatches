@@ -32,6 +32,9 @@ public final class Law5Decoder {
     public var rms: Float
     public var peak: Float
     public var state: State
+    public var symbolsDone = 0             // while receiving: data symbols demodulated so far
+    public var symbolsTotal = 0            // while receiving: data symbols expected (the length byte's until the length is known)
+    public var frameBytes = 0              // while receiving: frame size in bytes once the length byte is decoded, else 0
   }
 
   public var config: Law5ModemConfig { didSet { reset() } }
@@ -202,7 +205,9 @@ public final class Law5Decoder {
       let drop = min(keep - bufferStart, buffer.count)
       buffer.removeFirst(drop); bufferStart += drop
     }
-    return FeedResult(events: events, rms: rms, peak: peak, state: receiving ? .receiving : .waiting)
+    return FeedResult(events: events, rms: rms, peak: peak, state: receiving ? .receiving : .waiting,
+                      symbolsDone: receiving ? symbols.count : 0, symbolsTotal: receiving ? targetSymbols : 0,
+                      frameBytes: receiving ? frameBytesTotal : 0)
   }
 
   private func finish(rawBytes: [UInt8], corrections: Int, t0: Double) -> Frame {

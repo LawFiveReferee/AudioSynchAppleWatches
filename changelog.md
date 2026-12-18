@@ -1,10 +1,26 @@
 # AudioSync Apple Watches — Changelog
 (formerly "AudioSynch Apple Watches" and "Law5 Audio Sync Prototype")
 
-**Version:** 0.3.8  **Build:** 1 (uploaded to TestFlight 2026-12-17; includes everything since 0.3.4)
+**Version:** 0.5.0  **Build:** 1 (not yet uploaded; 0.4.0 build 1 is the latest on TestFlight)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** https://github.com/LawFiveReferee/AudioSynchAppleWatches (still has the old spelling; rename pending in GitHub settings)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.5.0 (build 1) — 2026-12-18
+- **Waiting feedback.** While the sending watch waits for the receiver's reply it can now play a quiet low sound, tap the wrist, do both, or do nothing (Settings > Modem > While waiting, default Sound + haptic; "Preview waiting feedback" button). Four sound styles rotate in random order, and none repeats until all four have been used (shuffle bag; the first of a new round also differs from the last of the old one): Electronic purr + chirrup, Electronic purr, Droid burble, Droid hum. Samples of all six candidates are in `Samples/WaitingSounds/`.
+- The sound is rendered to stay below the lowest modem tone (start tone minus 150 Hz, harmonics included) and stops the moment the reply's preamble is heard, so it should not disturb decoding. **Needs real-watch testing**: playing a sound while the microphone is on is new, and the watch speaker is weak at low pitch. If decoding gets worse, set While waiting to Haptic or Off.
+- Open-source structure: `Shared/Modem/Law5WaitingSounds.swift` is self-contained (Foundation only). Add a style by writing a `WaitingSoundStyle` struct and appending it to `WaitingSounds.all`. `App/Audio/WaitingFeedback.swift` plays them (haptic type and pace are two constants at its top). Each wait is logged ("Waiting sound" + style name).
+
+## 0.4.0 (build 1) — 2026-12-17
+- **Equalizer and x / y progress.** Send and Listen show a HUD equalizer (14 bands, 400 Hz–4 kHz) with a progress bar and "x / y bytes". Send: under the Stop Sending button; it shows the speaker while sending and the microphone while getting the reply. Listen: above the microphone meter, in the same card. The decoder now reports how many symbols of the incoming frame it has demodulated, so received bytes count up once the length byte is decoded.
+- **Status in the title.** The title beside the back button is now the status. Listen: Ready, Receiving, Replying, Confirming, Done. Send: Ready, Sending, Getting reply, Confirming, Done. Also Error, Stopped (Listen) and No reply (Send).
+- **Listen now starts a fresh session.** Opening Send or Listen from the home screen clears the previous session (it used to show the old confirmation or ask to accept the old message).
+- The Accept screen (Listen) and the timer (Send) still open instantly, at the first decode and at the confirmation, as before.
+- Uploaded to TestFlight as 0.4.0 (1). Not tested with real watches: the equalizer, progress and status changes follow live audio.
+
+## 0.3.9 (build 1) — 2026-12-17
+- New app icon: two watches (the left one about 20 % larger) with a thin white sound wave between them, on the Law 5 Ref pitch-green background. Used for both the iPhone app and the watch app.
+- Renamed the Xcode project, scheme and targets from "New Project" to **"AudioSync Apple Watches"** (`AudioSync Apple Watches.xcodeproj`; watch target "AudioSync Apple Watches Watch App"). Bundle IDs are unchanged, so TestFlight and installed copies are unaffected. Manifest file renamed to `AudioSyncAppleWatches-0-3-9-manifest.md`.
 
 ## 0.3.8 (build 1) — 2026-12-17
 - **Send once, resend until confirmed.** A message is now sent as a single copy (Repeats default 1; an earlier saved setting of 2 is moved to 1 once). The sender listens right after the copy. If the receiver confirms, the closing signal is sent and the message is never sent again. If no confirmation arrives within 9 seconds, or the receiver reports an error, the sender sends the message again, up to **5 attempts** in total (new Settings > Modem > Attempts, 1–8). The Send screen shows "Attempt n of N", has a Stop Sending button, and reports "No confirmation after n attempts" if all fail. Leaving the Send screen stops sending.

@@ -5,9 +5,14 @@ struct ListenView: View {
   @Environment(AppSettings.self) private var settings
   @Environment(AttemptLog.self) private var log
   @Environment(Receiver.self) private var rx
+  @State private var entered = false        // false until this visit's fresh session has started
 
   var body: some View {
     List {
+      Section {
+        ActivityCard(caption: "Receiving", bands: rx.bands, done: rx.rxBytes, total: rx.rxTotalBytes,
+                     micLevel: rx.level)
+      }
       Section("Status") {
         Label(rx.status.rawValue, systemImage: icon).foregroundStyle(color)
         if let e = rx.errorText { Text(e).font(.footnote).foregroundStyle(.red) }
@@ -17,7 +22,6 @@ struct ListenView: View {
       if rx.status == .decoded, rx.hasMessage {
         Button("Review & Accept", systemImage: "checkmark.circle") { path.append(.accept) }
       }
-      Section("Mic level") { LevelMeter(level: rx.level) }
       if rx.status == .decoded, rx.hasMessage {
         Section("Result") {
           Text("\(rx.lastSummary)\(rx.lastPacket.map { " · \($0.state?.phase.label ?? "Format only")" } ?? "")").font(.footnote)
@@ -30,11 +34,40 @@ struct ListenView: View {
         if rx.status == .idle || rx.status == .decoded { Task { await rx.start(settings: settings, log: log) } } else { rx.stop() }
       }
     }
-    .navigationTitle("Listen")
-    .task { if !rx.handshakeInProgress && rx.ackState == .none { await rx.start(settings: settings, log: log) } }
+    .navigationTitle(statusText)      // sits right of the back button
+    .task {
+      if !entered {
+        // Tapping Listen on the home screen always starts a new session; nothing from the last one is kept.
+        entered = true
+        rx.resetSession()
+        await rx.start(settings: settings, log: log)
+      } else if !rx.handshakeInProgress && rx.ackState == .none {
+        await rx.start(settings: settings, log: log)
+      }
+    }
     .onChange(of: rx.decodedTick) { path.append(.accept) }
     .onDisappear { rx.leave() }
   }
+
+  private var statusText: String {
+    if rx.errorText != nil { return "Error" }
+    switch rx.ackState {
+    case .complete, .sent: return "Done"
+    case .sending: return "Replying"
+    case .awaitingFinal: return "Confirming"
+    case .failed: return "Error"
+    case .scheduled: return "Receiving"
+    case .reportedError, .none: break
+    }
+    switch rx.status {
+    case .receiving: return "Receiving"
+    case .checksumFailed: return "Error"
+    case .decoded: return "Receiving"
+    case .idle: return entered ? "Stopped" : "Ready"
+    case .waiting: return "Ready"
+    }
+  }
+
 
   private var icon: String {
     switch rx.status {

@@ -1,4 +1,4 @@
-# AudioSync Apple Watches — UI Manifest (v0.3.4 build 1)
+# AudioSync Apple Watches — UI Manifest (v0.5.0 build 1)
 
 Layout is dynamic SwiftUI. Coordinates are approximate for a 46 mm watch (≈208×248 pt, safe-area insets ≈ 8 pt sides, nav bar ≈ 32 pt at top). Rows in `List` are full width (x 0, w ≈ 208 minus list inset 8 each side → w ≈ 192), default row padding ≈ 8 pt vertical, height ≈ 44 pt unless noted.
 
@@ -107,3 +107,19 @@ Single screen, VStack spacing 12, centered, padding 16 (dynamic): SF Symbol `app
 - Send: while a message is being sent or waiting for its reply, the first row is a red full-width "Stop Sending" button (stop icon) instead of Transmit. Under "Sent": footnote lines "Attempt n of N" (orange, from the second attempt), then either "Listening for confirmation…" / "Sending again…" (spinner + level meter), "Confirmed by receiver", or "No confirmation after n attempts. Send again." with a secondary "Last attempt: …" line.
 - Settings, Modem: Repeats default 1 (description rewritten) and a new "Attempts" stepper row (1–8, default 5) directly below it.
 - Listen: the confirmation status line can also read "Reported a checksum error".
+
+## Changes in v0.3.9 — new app icon and project rename
+- App icon (1024×1024, shared by the iPhone and watch icon sets): Law 5 Ref pitch-green radial background (centre #1CA612 at (512, 480) → #0A7E0C → #014F0E at radius 760, sampled from the Law5RefWatch icon). Large watch on the left: case 252×314 centred at (204, 512). Small watch on the right: case 210×262 centred at (820, 512). Each watch has a white case, a near-black screen inset 9 % of the case width, a light-green five-bar waveform on the screen, a translucent white band above and below (62 % of case width) and a crown on the right edge. Between them, centred at x ≈ 522, y 512: seven white rounded bars 14 wide, gap ≈ 33.7 (overall width 300, unchanged), heights 63/135/225/306/225/135/63.
+- No screen layouts changed. The Xcode project, scheme and targets are now named "AudioSync Apple Watches" (watch target "AudioSync Apple Watches Watch App").
+
+## Changes in v0.4.0 — activity display, status title, fresh sessions
+- **Navigation title = status.** On Send and Listen the title beside the back button now shows the session status instead of "Send"/"Listen". Listen: Ready · Receiving · Replying · Confirming · Done (also Error, Stopped). Send: Ready · Sending · Getting reply · Confirming · Done (also No reply, Error).
+- **Activity card** (List row, full width ≈192, padding 4 vertical, content top to bottom): equalizer, 14 capsules, spacing 2, height 34 pt, green, driven by 14 log-spaced bands (400 Hz–4 kHz); progress bar (full width, green); caption row (footnote-2) "Sending / Reply / Receiving" left, "x / y bytes" right.
+  - Send: first Section, directly under the Stop Sending (or Transmit) button, above Open Timer. Shows the speaker while sending and the microphone (reply bytes) while getting the reply.
+  - Listen: first Section, above everything else. The microphone level meter (capsule, height 10, with a mic icon) is inside the same card, under the progress line.
+- Navigation is unchanged: Accept opens at the first decode, the Match Timer opens when the confirmation is heard.
+- Tapping Send or Listen on the home screen starts a new session (previous status, message, confirmation and progress are cleared). Going back from Accept or Timer keeps the screen's state.
+
+## Changes in v0.5.0 — waiting feedback
+- Settings > Modem, after "Confirm sound" and its preview button, before "Volume": **While waiting** (Picker: Off / Sound / Haptic / Sound + haptic, default Sound + haptic, caption describing it) and a **Preview waiting feedback** button (play icon, becomes "Stop preview" with a footnote line naming the style while it runs; about 6 s).
+- No other layout changes. While the sender waits for the reply (status "Getting reply") it plays one of four quiet low sounds and/or taps the wrist about every 1.4 s; both stop when the reply's preamble is heard or the wait ends.

@@ -16,9 +16,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "DABFF7B1B589EBC2B3F90E6E"
-               BuildableName = "New Project.app"
-               BlueprintName = "New Project"
-               ReferencedContainer = "container:New Project.xcodeproj">
+               BuildableName = "AudioSync Apple Watches.app"
+               BlueprintName = "AudioSync Apple Watches"
+               ReferencedContainer = "container:AudioSync Apple Watches.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,9 +33,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "DABFF7B1B589EBC2B3F90E6E"
-            BuildableName = "New Project.app"
-            BlueprintName = "New Project"
-            ReferencedContainer = "container:New Project.xcodeproj">
+            BuildableName = "AudioSync Apple Watches.app"
+            BlueprintName = "AudioSync Apple Watches"
+            ReferencedContainer = "container:AudioSync Apple Watches.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -58,9 +58,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "DABFF7B1B589EBC2B3F90E6E"
-            BuildableName = "New Project.app"
-            BlueprintName = "New Project"
-            ReferencedContainer = "container:New Project.xcodeproj">
+            BuildableName = "AudioSync Apple Watches.app"
+            BlueprintName = "AudioSync Apple Watches"
+            ReferencedContainer = "container:AudioSync Apple Watches.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>
@@ -77,9 +77,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "DABFF7B1B589EBC2B3F90E6E"
-            BuildableName = "New Project.app"
-            BlueprintName = "New Project"
-            ReferencedContainer = "container:New Project.xcodeproj">
+            BuildableName = "AudioSync Apple Watches.app"
+            BlueprintName = "AudioSync Apple Watches"
+            ReferencedContainer = "container:AudioSync Apple Watches.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>

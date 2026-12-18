@@ -16,6 +16,9 @@ private final class DecoderPump: @unchecked Sendable {
 
   var status: Status = .idle
   var level: Double = 0                // 0...1 meter
+  var bands: [Double] = Bands.silent   // equalizer bands (0...1), smoothed
+  var rxBytes = 0                      // bytes of the frame being received so far
+  var rxTotalBytes = 0                 // size of that frame (0 until its length byte is decoded)
   var lastPacket: Law5Packet?          // a Law 5 settings/state message
   var lastTable: Law5TablePacket?      // a free-form table message
   var hasMessage: Bool { lastPacket != nil || lastTable != nil }
@@ -42,6 +45,8 @@ private final class DecoderPump: @unchecked Sendable {
   var finalizing = false                                      // sender side: closing signal and whistle in progress
   /// Plays the handshake-complete whistle (owned here so it survives screen changes).
   let fx = ScaleTone()
+  /// Sound and/or haptic while the sender waits for the receiver's reply.
+  let waiting = WaitingFeedback()
   private var pending: (counter: UInt8, crc: UInt16)?
   private var ackTask: Task<Void, Never>?
   private var timeoutTask: Task<Void, Never>?
@@ -84,8 +89,9 @@ private final class DecoderPump: @unchecked Sendable {
           startMs = nowMs - dt * 1000
         }
         pump.queue.async {
+          let bands = samples.withUnsafeBufferPointer { Bands.analyze($0, sampleRate: sr) }
           let result = pump.decoder.feed(samples, sampleRate: sr, chunkStartMs: startMs)
-          Task { @MainActor [weak self] in self?.handle(result) }
+          Task { @MainActor [weak self] in self?.handle(result, bands: bands) }
         }
       }
       eng.prepare(); try eng.start()
@@ -102,6 +108,7 @@ private final class DecoderPump: @unchecked Sendable {
       }
       if awaitAck != nil {
         ackAttemptFailed = false; lastAttemptNote = ""
+        waiting.begin(mode: settings.waitingMode, config: settings.config, seconds: ackTimeout + 1, log: log)
         timeoutTask = Task { @MainActor [weak self] in
           try? await Task.sleep(for: .seconds(ackTimeout))
           guard !Task.isCancelled, let self, self.ackConfirmed == nil, !self.ackAttemptFailed else { return }
@@ -115,9 +122,10 @@ private final class DecoderPump: @unchecked Sendable {
 
   /// Stops the microphone only; a pending confirmation keeps its schedule.
   func stop() {
+    waiting.stop()
     engine?.inputNode.removeTap(onBus: 0); engine?.stop(); engine = nil; pump = nil
     if status != .decoded { status = .idle }
-    level = 0
+    level = 0; bands = Bands.silent
   }
 
   /// Stops everything, including any scheduled confirmation.
@@ -133,20 +141,30 @@ private final class DecoderPump: @unchecked Sendable {
     failures = 0; errorText = nil; ackState = .none; ackConfirmed = nil; finalizing = false
     ackAttemptFailed = false; lastAttemptNote = ""; sendAttempt = 0
     previousRawOffset = nil; appliedOffsetMs = 0; awaitAck = nil
+    rxBytes = 0; rxTotalBytes = 0; level = 0; bands = Bands.silent
   }
 
   /// Call when the Listen/Send screen goes away.
   func leave() { if !handshakeInProgress { cancelAll() } }
 
-  @MainActor private func handle(_ r: Law5Decoder.FeedResult) {
+  @MainActor private func handle(_ r: Law5Decoder.FeedResult, bands newBands: [Double]) {
     guard engine != nil, let settings, let log else { return }
     let db = 20 * log10(Double(max(r.rms, 1e-6)))
     level = min(1, max(0, (db + 60) / 60))
+    bands = Bands.smooth(old: bands, new: newBands)
     for ev in r.events {
       switch ev {
-      case .preambleDetected: nackTask?.cancel(); if status != .decoded { status = .receiving }
-      case .frame(let f): process(f, settings: settings, log: log)
+      case .preambleDetected:
+        if awaitAck != nil { waiting.stop() }                  // the reply has started: keep the channel quiet
+        nackTask?.cancel(); rxBytes = 0; rxTotalBytes = 0; if status != .decoded { status = .receiving }
+      case .frame(let f):
+        if f.crcOK { rxBytes = f.rawBytes.count; rxTotalBytes = f.rawBytes.count }
+        process(f, settings: settings, log: log)
       }
+    }
+    if r.state == .receiving, r.frameBytes > 0, r.symbolsTotal > 0 {
+      rxTotalBytes = r.frameBytes
+      rxBytes = min(r.frameBytes, r.frameBytes * r.symbolsDone / r.symbolsTotal)
     }
   }
 

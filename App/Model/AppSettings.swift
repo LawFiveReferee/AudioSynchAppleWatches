@@ -10,6 +10,8 @@ import SwiftUI
     var id: String { rawValue }
   }
   var confirmSound: ConfirmSound { didSet { UserDefaults.standard.set(confirmSound.rawValue, forKey: "confirmSound") } }
+  /// What the sending watch does while it waits for the receiver's reply.
+  var waitingMode: WaitingFeedback.Mode { didSet { UserDefaults.standard.set(waitingMode.rawValue, forKey: "waitingMode") } }
   /// Most times a message is sent while waiting for the receiver to confirm it.
   var maxAttempts: Int { didSet { UserDefaults.standard.set(maxAttempts, forKey: "maxAttempts") } }
   var counter: UInt8 { didSet { UserDefaults.standard.set(Int(counter), forKey: "counter") } }
@@ -18,6 +20,7 @@ import SwiftUI
     if let d = UserDefaults.standard.data(forKey: "modemConfig"),
        let c = try? JSONDecoder().decode(Law5ModemConfig.self, from: d) { config = c } else { config = Law5ModemConfig() }
     confirmSound = ConfirmSound(rawValue: UserDefaults.standard.string(forKey: "confirmSound") ?? "") ?? .r2Code
+    waitingMode = WaitingFeedback.Mode(rawValue: UserDefaults.standard.string(forKey: "waitingMode") ?? "") ?? .both
     let storedAttempts = UserDefaults.standard.integer(forKey: "maxAttempts")
     maxAttempts = storedAttempts > 0 ? storedAttempts : 5
     calibrationEnabled = UserDefaults.standard.object(forKey: "calibrationEnabled") as? Bool ?? true
