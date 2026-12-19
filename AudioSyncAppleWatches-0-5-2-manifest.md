@@ -1,4 +1,4 @@
-# AudioSync Apple Watches — UI Manifest (v0.5.1 build 1)
+# AudioSync Apple Watches — UI Manifest (v0.5.2 build 1)
 
 Layout is dynamic SwiftUI. Coordinates are approximate for a 46 mm watch (≈208×248 pt, safe-area insets ≈ 8 pt sides, nav bar ≈ 32 pt at top). Rows in `List` are full width (x 0, w ≈ 208 minus list inset 8 each side → w ≈ 192), default row padding ≈ 8 pt vertical, height ≈ 44 pt unless noted.
 
@@ -127,3 +127,12 @@ Single screen, VStack spacing 12, centered, padding 16 (dynamic): SF Symbol `app
 ## Changes in v0.5.1 — no Accept screen, waiting-sound fixes
 - **Accept screen removed** (heading, Accept/Decline buttons and the details list are gone). When the listening watch decodes an intact message it loads it into the timer and opens the Match Timer at once (the navigation stack is replaced, so Back returns to the home screen). The timer already shows the received data ("Data received" summary for tables, the settings summary for Law 5). The confirmation handshake carries on in the background. The Listen screen no longer has a "Review & Accept" button. Earlier Accept descriptions above are historical.
 - Settings > Modem > While waiting now defaults to **Haptic**.
+
+## Changes in v0.5.2 — iPhone app lists both watches
+iPhone Tables list (`TableListView`, grouped List, full width; row insets and padding are the system defaults), top to bottom: "Tables" section, then the watch sections, then "About". The old "Apple Watch" section (Paired, Watch app installed, Tables last sent) is replaced by:
+- **One section per watch**, the active (paired) watch first, then every other watch that has reported in. Section header: watch icon + title (headline) on the left, "Active" (green) or "Inactive" (grey) on the right, and under it the model line (footnote, grey) when the watch has a custom name. A watch with no custom name is titled "Apple Watch 49 mm Ultra" / "Apple Watch 40 mm".
+- **Active watch rows** (LabeledContent, label left, value right): Status ("Paired, app installed" / "Paired, app not installed"), Connection ("Reachable now" in green / "Not reachable"; only when the app is installed), App version ("0.5.2 (build 1)").
+- **Inactive watch rows:** Status ("Not paired", orange; swipe left to Forget), App version (as last reported by that watch).
+- A paired watch that has not reported yet: one section "Active" with Status and a footnote asking to open AudioSync on the watch once. With no watch at all: section "Apple Watch", Status "No watch paired".
+- A closing footer (footnote) explains that other watches are remembered from their last report, so their version can be out of date.
+- "Tables last sent" is gone.

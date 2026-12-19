@@ -1,10 +1,16 @@
 # AudioSync Apple Watches — Changelog
 (formerly "AudioSynch Apple Watches" and "Law5 Audio Sync Prototype")
 
-**Version:** 0.5.1  **Build:** 1 (not yet uploaded; 0.5.0 build 1 is the latest on TestFlight)
+**Version:** 0.5.2  **Build:** 1 (not yet uploaded; 0.5.1 build 1 is the latest on TestFlight, uploaded 2026-12-18)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** https://github.com/LawFiveReferee/AudioSynchAppleWatches (still has the old spelling; rename pending in GitHub settings)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.5.2 (build 1) — 2026-12-18
+- **iPhone app lists every watch it knows.** The paired watch is shown as Active with its status (paired, app installed), connection (reachable now or not) and the installed app version and build. Each other watch is shown as Inactive with "Not paired" and the version it last reported. "Tables last sent" is removed.
+- iOS gives an app no way to read a watch's name or the app version on it, and nothing at all about a watch that is not paired. So each watch now reports itself (id, name, size, version, build) to the iPhone through WatchConnectivity whenever its app starts, and the iPhone remembers every watch that has reported (`Shared/WatchInfo.swift`, `Shared/TableSync.swift`). The active watch is the one whose report is on the session now. A watch with no custom name is called "Apple Watch 49 mm Ultra" or similar, from its screen size.
+- **A watch appears only after it has run this version once.** To fill the list: install 0.5.2 on the paired watch and open the app, then switch pairing to the other watch, install and open it there. The first watch then stays listed as Inactive. Swipe an inactive watch to forget it.
+- Not tested with real watches: the simulator has no paired watch.
 
 ## 0.5.1 (build 1) — 2026-12-18
 - **Accept screen removed.** When the listening watch decodes an intact message it loads it into the timer and shows the Timer straight away (Back goes to the home screen). The confirmation handshake continues in the background. There is no Decline any more; "New Session" on the Timer clears everything.
