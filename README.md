@@ -29,7 +29,7 @@ By default the watches send the Law 5 referee settings and match state in a comp
 
 ## Screens
 
-Home, Send, Listen, Accept, Timer, Log and Settings. The Timer shows the match clock and a summary of every setting sent or received. The Log records each attempt with quality, signal-to-noise, checksum result and clock offset.
+Home, Send, Listen, Timer, Log and Settings. When a message arrives intact, the listening watch goes straight to the Timer with the received data. The Timer shows the match clock and a summary of every setting sent or received. The Log records each attempt with quality, signal-to-noise, checksum result and clock offset.
 
 ## Waiting feedback (adding your own style)
 

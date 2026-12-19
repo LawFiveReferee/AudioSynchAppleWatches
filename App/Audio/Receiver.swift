@@ -94,6 +94,8 @@ private final class DecoderPump: @unchecked Sendable {
           Task { @MainActor [weak self] in self?.handle(result, bands: bands) }
         }
       }
+      // Waiting sound shares this engine (never a second one beside the microphone).
+      if awaitAck != nil && settings.waitingMode.hasSound { waiting.attach(to: eng) }
       eng.prepare(); try eng.start()
       engine = eng
       if awaitFinal == nil { status = .waiting }
@@ -124,6 +126,7 @@ private final class DecoderPump: @unchecked Sendable {
   func stop() {
     waiting.stop()
     engine?.inputNode.removeTap(onBus: 0); engine?.stop(); engine = nil; pump = nil
+    waiting.detach()
     if status != .decoded { status = .idle }
     level = 0; bands = Bands.silent
   }

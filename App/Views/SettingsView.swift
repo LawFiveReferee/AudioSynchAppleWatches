@@ -53,7 +53,7 @@ struct SettingsView: View {
         setting(help: "Tries the waiting feedback for a few seconds. Each press uses the next style.") {
           Button(rx.waiting.active ? "Stop preview" : "Preview waiting feedback", systemImage: rx.waiting.active ? "stop.fill" : "play.fill") {
             if rx.waiting.active { rx.waiting.stop() }
-            else { rx.waiting.begin(mode: settings.waitingMode == .off ? .both : settings.waitingMode, config: settings.config, seconds: 6) }
+            else { rx.waiting.begin(mode: settings.waitingMode == .off ? .both : settings.waitingMode, config: settings.config, seconds: 6, standalone: true) }
           }
           if rx.waiting.active, !rx.waiting.styleName.isEmpty { Text(rx.waiting.styleName).font(.caption2).foregroundStyle(.secondary) }
         }

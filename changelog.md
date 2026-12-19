@@ -1,10 +1,16 @@
 # AudioSync Apple Watches — Changelog
 (formerly "AudioSynch Apple Watches" and "Law5 Audio Sync Prototype")
 
-**Version:** 0.5.0  **Build:** 1 (uploaded to TestFlight 2026-12-18; includes everything since 0.3.8)
+**Version:** 0.5.1  **Build:** 1 (not yet uploaded; 0.5.0 build 1 is the latest on TestFlight)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** https://github.com/LawFiveReferee/AudioSynchAppleWatches (still has the old spelling; rename pending in GitHub settings)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.5.1 (build 1) — 2026-12-18
+- **Accept screen removed.** When the listening watch decodes an intact message it loads it into the timer and shows the Timer straight away (Back goes to the home screen). The confirmation handshake continues in the background. There is no Decline any more; "New Session" on the Timer clears everything.
+- **Fix: crash when the waiting sound was "Droid burble" on a real watch.** Apple Watch's `Int` is 32 bits, so a constant written `1 << 53` evaluated to 0 on the watch (it was correct on the Mac and simulator). The random generator then produced infinite values, and converting them to an integer crashed the app. The constant is now written out as a number, and any style's output is also checked for non-finite values.
+- **Waiting sound now shares the listening engine.** In 0.5.0 it started a second audio engine beside the microphone engine, a likely cause of the watch freezing while waiting for a reply (not confirmed: it happened once on a 49 mm Ultra). The sound now plays through the same engine as the microphone, and only when it is set to Sound or Sound + haptic. The Settings preview still uses its own engine (no microphone is running then).
+- **Default for While waiting is now Haptic** until the sound has been proven on watches. Switch to Sound or Sound + haptic in Settings > Modem to test it.
 
 ## 0.5.0 (build 1) — 2026-12-18
 - **Waiting feedback.** While the sending watch waits for the receiver's reply it can now play a quiet low sound, tap the wrist, do both, or do nothing (Settings > Modem > While waiting, default Sound + haptic; "Preview waiting feedback" button). Four sound styles rotate in random order, and none repeats until all four have been used (shuffle bag; the first of a new round also differs from the last of the old one): Electronic purr + chirrup, Electronic purr, Droid burble, Droid hum. Samples of all six candidates are in `Samples/WaitingSounds/`.

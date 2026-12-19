@@ -1,4 +1,4 @@
-# AudioSync Apple Watches — UI Manifest (v0.5.0 build 1)
+# AudioSync Apple Watches — UI Manifest (v0.5.1 build 1)
 
 Layout is dynamic SwiftUI. Coordinates are approximate for a 46 mm watch (≈208×248 pt, safe-area insets ≈ 8 pt sides, nav bar ≈ 32 pt at top). Rows in `List` are full width (x 0, w ≈ 208 minus list inset 8 each side → w ≈ 192), default row padding ≈ 8 pt vertical, height ≈ 44 pt unless noted.
 
@@ -123,3 +123,7 @@ Single screen, VStack spacing 12, centered, padding 16 (dynamic): SF Symbol `app
 ## Changes in v0.5.0 — waiting feedback
 - Settings > Modem, after "Confirm sound" and its preview button, before "Volume": **While waiting** (Picker: Off / Sound / Haptic / Sound + haptic, default Sound + haptic, caption describing it) and a **Preview waiting feedback** button (play icon, becomes "Stop preview" with a footnote line naming the style while it runs; about 6 s).
 - No other layout changes. While the sender waits for the reply (status "Getting reply") it plays one of four quiet low sounds and/or taps the wrist about every 1.4 s; both stop when the reply's preamble is heard or the wait ends.
+
+## Changes in v0.5.1 — no Accept screen, waiting-sound fixes
+- **Accept screen removed** (heading, Accept/Decline buttons and the details list are gone). When the listening watch decodes an intact message it loads it into the timer and opens the Match Timer at once (the navigation stack is replaced, so Back returns to the home screen). The timer already shows the received data ("Data received" summary for tables, the settings summary for Law 5). The confirmation handshake carries on in the background. The Listen screen no longer has a "Review & Accept" button. Earlier Accept descriptions above are historical.
+- Settings > Modem > While waiting now defaults to **Haptic**.

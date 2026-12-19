@@ -5,6 +5,9 @@ import WatchKit
 /// What the sending watch does while it waits for the receiver's reply, so the person knows the
 /// process is still active: a quiet sound (a random style from `WaitingSounds.all`, never repeating
 /// until all have been used), a gentle tap on the wrist, both, or nothing.
+///
+/// The sound is played through the SAME audio engine that listens for the reply (see `attach(to:)`):
+/// a second engine running beside the microphone engine can hang the watch's audio system.
 @Observable final class WaitingFeedback: @unchecked Sendable {
   enum Mode: String, CaseIterable, Identifiable {
     case off = "Off", sound = "Sound", haptic = "Haptic", both = "Sound + haptic"
@@ -21,19 +24,38 @@ import WatchKit
   private(set) var styleName = ""
   private(set) var active = false
 
-  private var shuffler = WaitingSoundShuffler()
-  private var engine: AVAudioEngine?
-  private var player: AVAudioPlayerNode?
-  private var renderTask: Task<Void, Never>?
-  private var hapticTask: Task<Void, Never>?
-  private var endTask: Task<Void, Never>?
-  private var generation = 0
+  @ObservationIgnored private var shuffler = WaitingSoundShuffler()
+  @ObservationIgnored private var attachedEngine: AVAudioEngine?    // the listening engine (not owned)
+  @ObservationIgnored private var attachedPlayer: AVAudioPlayerNode?
+  @ObservationIgnored private var ownEngine: AVAudioEngine?         // only for the Settings preview
+  @ObservationIgnored private var ownPlayer: AVAudioPlayerNode?
+  @ObservationIgnored private var standalone = false
+  @ObservationIgnored private var renderTask: Task<Void, Never>?
+  @ObservationIgnored private var hapticTask: Task<Void, Never>?
+  @ObservationIgnored private var endTask: Task<Void, Never>?
+  @ObservationIgnored private var generation = 0
+
+  /// Adds a player to the engine that is about to start listening. Call before `engine.start()`.
+  func attach(to engine: AVAudioEngine) {
+    detach()
+    guard let fmt = AVAudioFormat(standardFormatWithSampleRate: WaitingSounds.sampleRate, channels: 1) else { return }
+    let node = AVAudioPlayerNode()
+    engine.attach(node)
+    engine.connect(node, to: engine.mainMixerNode, format: fmt)
+    attachedEngine = engine; attachedPlayer = node
+  }
+
+  /// Forget the engine (call after it has stopped).
+  func detach() { attachedPlayer = nil; attachedEngine = nil }
 
   /// Starts the feedback for a wait of about `seconds`. The sound stays under the lowest modem tone.
+  /// `standalone` (the Settings preview) lets the sound use its own engine; otherwise it plays only
+  /// through an engine given to `attach(to:)`.
   @MainActor
-  func begin(mode: Mode, config: Law5ModemConfig, seconds: Double, log: AttemptLog? = nil) {
+  func begin(mode: Mode, config: Law5ModemConfig, seconds: Double, log: AttemptLog? = nil, standalone: Bool = false) {
     stop()
     guard mode != .off else { return }
+    self.standalone = standalone
     active = true
     generation += 1
     let gen = generation
@@ -65,33 +87,38 @@ import WatchKit
   }
 
   @MainActor
-  private func play(_ samples: [Float], generation gen: Int) {
-    guard gen == generation, !samples.isEmpty else { return }
-    let rate = WaitingSounds.sampleRate
-    guard let fmt = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1),
+  private func play(_ samples: [Float], generation gen: Int) async {
+    guard gen == generation, !samples.isEmpty,
+          let fmt = AVAudioFormat(standardFormatWithSampleRate: WaitingSounds.sampleRate, channels: 1),
           let buf = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: AVAudioFrameCount(samples.count)) else { return }
     buf.frameLength = AVAudioFrameCount(samples.count)
     samples.withUnsafeBufferPointer { buf.floatChannelData![0].update(from: $0.baseAddress!, count: $0.count) }
+
+    if let eng = attachedEngine, let node = attachedPlayer {            // normal case: share the listening engine
+      guard eng.isRunning else { return }
+      node.scheduleBuffer(buf, completionHandler: nil)
+      node.play()
+      return
+    }
+    guard standalone else { return }                                    // never start a second engine beside the microphone
+    try? await AudioHealth.activateSession()
+    guard gen == generation else { return }
     let eng = AVAudioEngine(), node = AVAudioPlayerNode()
     eng.attach(node); eng.connect(node, to: eng.mainMixerNode, format: fmt)
     do { try eng.start() } catch { return }
-    engine = eng; player = node
+    ownEngine = eng; ownPlayer = node
     node.scheduleBuffer(buf, completionHandler: nil)
     node.play()
   }
 
-  /// Stops at once (the sound fades out over about 0.1 s).
+  /// Stops at once.
   func stop() {
     generation += 1
     renderTask?.cancel(); renderTask = nil
     hapticTask?.cancel(); hapticTask = nil
     endTask?.cancel(); endTask = nil
     active = false
-    guard let eng = engine, let node = player else { return }
-    engine = nil; player = nil
-    Task { @MainActor in
-      for v in [0.7, 0.4, 0.2, 0.0] { node.volume = Float(v); try? await Task.sleep(for: .milliseconds(25)) }
-      node.stop(); eng.stop()
-    }
+    if let node = attachedPlayer, node.engine?.isRunning == true { node.stop() }
+    if let eng = ownEngine { ownPlayer?.stop(); eng.stop(); ownEngine = nil; ownPlayer = nil }
   }
 }

@@ -20,7 +20,7 @@ import SwiftUI
     if let d = UserDefaults.standard.data(forKey: "modemConfig"),
        let c = try? JSONDecoder().decode(Law5ModemConfig.self, from: d) { config = c } else { config = Law5ModemConfig() }
     confirmSound = ConfirmSound(rawValue: UserDefaults.standard.string(forKey: "confirmSound") ?? "") ?? .r2Code
-    waitingMode = WaitingFeedback.Mode(rawValue: UserDefaults.standard.string(forKey: "waitingMode") ?? "") ?? .both
+    waitingMode = WaitingFeedback.Mode(rawValue: UserDefaults.standard.string(forKey: "waitingMode") ?? "") ?? .haptic
     let storedAttempts = UserDefaults.standard.integer(forKey: "maxAttempts")
     maxAttempts = storedAttempts > 0 ? storedAttempts : 5
     calibrationEnabled = UserDefaults.standard.object(forKey: "calibrationEnabled") as? Bool ?? true

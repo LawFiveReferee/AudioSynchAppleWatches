@@ -37,6 +37,7 @@ public enum WaitingSounds {
                             seed: UInt64 = UInt64.random(in: .min ... .max), rms: Float = 0.11) -> [Float] {
     var x = style.render(seconds: seconds, sampleRate: sampleRate, ceilingHz: ceilingHz, seed: seed)
     guard !x.isEmpty else { return x }
+    for i in 0..<x.count where !x[i].isFinite { x[i] = 0 }      // a faulty custom style must never reach the speaker
     let n = x.count, fade = min(n / 2, Int(0.25 * sampleRate))
     for i in 0..<fade { let g = Float(i) / Float(fade); x[i] *= g; x[n - 1 - i] *= g }
     var sum: Float = 0
@@ -108,6 +109,7 @@ public struct DroidBurble: WaitingSoundStyle {
     var t = 0.15
     while t < seconds - 0.3 {
       let d = rng.next(in: 0.06...0.16), a = rng.next(in: lo...hi), b = rng.next(in: lo...hi)
+      guard d.isFinite, a.isFinite, b.isFinite, t.isFinite else { break }
       let n0 = Int(t * sr), n1 = min(n, Int((t + d) * sr))
       var ph = 0.0
       if n1 > n0 {
@@ -165,7 +167,7 @@ public enum WaitingSoundKit {
       return z ^ (z >> 31)
     }
     public mutating func next(in r: ClosedRange<Double>) -> Double {
-      r.lowerBound + (r.upperBound - r.lowerBound) * Double(nextBits() >> 11) / Double(1 << 53)
+      r.lowerBound + (r.upperBound - r.lowerBound) * Double(nextBits() >> 11) / 9007199254740992.0   // 2^53, written out: Int is only 32 bits on Apple Watch
     }
   }
 

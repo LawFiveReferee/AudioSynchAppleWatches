@@ -5,6 +5,7 @@ struct ListenView: View {
   @Environment(AppSettings.self) private var settings
   @Environment(AttemptLog.self) private var log
   @Environment(Receiver.self) private var rx
+  @Environment(MatchTimer.self) private var timer
   @State private var entered = false        // false until this visit's fresh session has started
 
   var body: some View {
@@ -18,9 +19,6 @@ struct ListenView: View {
         if let e = rx.errorText { Text(e).font(.footnote).foregroundStyle(.red) }
         if rx.ackState != .none { Label(rx.ackState.rawValue, systemImage: "arrow.left.arrow.right").font(.footnote).foregroundStyle((rx.ackState == .sent || rx.ackState == .complete) ? .green : .secondary) }
         if rx.failures > 0 { Text("Checksum failures: \(rx.failures)").font(.footnote).foregroundStyle(.secondary) }
-      }
-      if rx.status == .decoded, rx.hasMessage {
-        Button("Review & Accept", systemImage: "checkmark.circle") { path.append(.accept) }
       }
       if rx.status == .decoded, rx.hasMessage {
         Section("Result") {
@@ -45,8 +43,19 @@ struct ListenView: View {
         await rx.start(settings: settings, log: log)
       }
     }
-    .onChange(of: rx.decodedTick) { path.append(.accept) }
+    .onChange(of: rx.decodedTick) { showReceived() }
     .onDisappear { rx.leave() }
+  }
+
+  /// The message arrived intact: load it into the timer and show it. The confirmation handshake carries on
+  /// in the background.
+  private func showReceived() {
+    if let p = rx.lastPacket {
+      timer.load(packet: p, offsetMs: rx.appliedOffsetMs)
+    } else if let t = rx.lastTable {
+      timer.loadTable(rows: t.rows(applyingOffset: rx.appliedOffsetMs), offsetMs: rx.appliedOffsetMs, received: true)
+    } else { return }
+    path = [.timer]
   }
 
   private var statusText: String {
