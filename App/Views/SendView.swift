@@ -148,7 +148,13 @@ struct SendView: View {
     // The sender's own timers start from exactly what it sends.
     timer.loadTable(rows: rows, offsetMs: 0, received: false)
     let name = table.name
-    startAttempts(counter: packet.counter, trigger: "Transmit button (table: \(name))") { copy, stamp in
+    // et for the main timer at any stamp: its elapsed time then.
+    let mainTimer = Law5TablePacket.ordered(rows).first(where: \.isTimer)
+    let etAtStamp: (Int64) -> Double? = { stamp in
+      guard case .timer(let t)? = mainTimer?.value else { return nil }
+      return Double(t.accumMs) + (t.running ? Double(stamp - t.runStartMs) : 0)
+    }
+    startAttempts(counter: packet.counter, trigger: "Transmit button (table: \(name))", etAtStamp: etAtStamp) { copy, stamp in
       var p = packet; p.senderClockMs = stamp; p.copyIndex = UInt8(copy); p.copyCount = UInt8(settings.config.repeats)
       return p.serialize()
     }
@@ -166,7 +172,8 @@ struct SendView: View {
     // The sender's own timer starts from exactly what it sends.
     if scenario != .live { timer.load(formatID: fid, settings: sett, state: state) }
     let scenarioName = scenario.rawValue
-    startAttempts(counter: packet.counter, trigger: "Transmit button (\(scenarioName))") { copy, stamp in
+    let etAtStamp: (Int64) -> Double? = { stamp in state.map { Double(stamp - $0.periodStartMs) } }
+    startAttempts(counter: packet.counter, trigger: "Transmit button (\(scenarioName))", etAtStamp: etAtStamp) { copy, stamp in
       var p = packet; p.senderClockMs = stamp; p.copyIndex = UInt8(copy); p.copyCount = UInt8(settings.config.repeats)
       return p.serialize()
     }
@@ -174,7 +181,8 @@ struct SendView: View {
 
   /// Sends the message, listens for the receiver's reply, and sends again (up to the attempt limit) when the
   /// reply is an error report or does not arrive. A confirmed message is never sent again.
-  private func startAttempts(counter: UInt8, trigger: String, build: @escaping (Int, Int64) -> [UInt8]) {
+  private func startAttempts(counter: UInt8, trigger: String, etAtStamp: @escaping (Int64) -> Double?,
+                             build: @escaping (Int, Int64) -> [UInt8]) {
     sendTask?.cancel()
     let cfg = settings.config
     let maxAttempts = max(1, settings.maxAttempts)
@@ -188,6 +196,8 @@ struct SendView: View {
         await tx.transmit(config: cfg, trigger: attempt == 1 ? trigger : "\(trigger), attempt \(attempt)", build: build)
         guard tx.status == .done, !Task.isCancelled else { break }
         crcs.formUnion(tx.sentCRCs)
+        // Remember st (the sender's clock when the sound started) and et (the main timer's elapsed time then).
+        timer.sync = SyncInfo(sent: true, stMs: Double(tx.firstStampMs), etMs: etAtStamp(tx.firstStampMs))
         // Handshake: as soon as our burst ends, listen for the receiver's checksum reply.
         await rx.start(settings: settings, log: log, awaitAck: (counter, crcs), ackTimeout: cfg.repeats > 1 ? 14 : 9)
         if rx.errorText != nil { break }

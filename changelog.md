@@ -1,10 +1,18 @@
 # AudioSync Apple Watches — Changelog
 (formerly "AudioSynch Apple Watches" and "Law5 Audio Sync Prototype")
 
-**Version:** 0.5.3  **Build:** 1 (uploaded to TestFlight 2026-12-18; includes everything since 0.5.2)
+**Version:** 0.6.0  **Build:** 1 (not yet uploaded; 0.5.3 build 1 is in TestFlight)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** https://github.com/LawFiveReferee/AudioSynchAppleWatches (still has the old spelling; rename pending in GitHub settings)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.6.0 (build 1) — 2026-12-19
+**Protocol version 3: both watches must run this version.** An older build's messages are not understood by a newer one, and the other way round.
+- **The message now carries st and et.** Each copy already carried st, the sender's clock reading when that copy's sound starts. Timers are now sent as et, their elapsed time at st (4 bytes), instead of a start time in the sender's clock (6 bytes). Law 5 state: period elapsed, stoppage elapsed (only during a stoppage) and the two accumulated times. Table timers: elapsed at st plus the running flag. A copy's et is worked out from that copy's own st, so resent or repeated copies stay correct. Messages are 4 to 8 bytes shorter.
+- **Receiver formula: elapsed = et + (now − base).** `base` is st (both watches' clocks assumed equal) or, when Calibrate clock offset is on and the offset is within the limit, the receiver's own clock reading when the sound arrived. Checked in a Mac test with a receiver clock ahead by +300 ms and behind by 2 s and a 40 ms microphone delay: using st gives an error equal to the clock difference (+300 ms, −2000 ms); using the arrival time gives −40 ms (the microphone delay) whatever the clock difference. Every addition and subtraction in that test came out with the sign described.
+- **Calibrate clock offset is now Off by default** (a one-time reset on first launch of this version). With it Off the receiver uses st. Settings > Clock sync explains both modes. The Ignore offsets over limit still applies when it is On.
+- **Sync values on both watches.** The Timer screen has a new block showing st, the arrival time and the difference (receiver), et, which base was used, now − base and et + (now − base), live. Read the same block on both watches to compare.
+- Mac tests: encode/decode round trips for Law 5 (with and without a stoppage) and tables (running and paused timers), and the full three-step handshake over audio: 30 of 30, 90 of 90 copies.
 
 ## 0.5.3 (build 1) — 2026-12-18
 Timers on the two watches were sometimes 5 to 10 s apart although the watch clocks agree within a second. I could not find one proven cause by reading the code, so this version does three things and adds the data needed to find the rest.

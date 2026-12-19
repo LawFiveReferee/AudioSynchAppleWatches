@@ -9,7 +9,7 @@ struct SettingsView: View {
     @Bindable var s = settings
     Form {
       Section {
-        setting(help: "On: the measured difference between the two watches' clocks is applied to the received times. Off: assumes both clocks already agree, so you can compare.") {
+        setting(help: "Off (default): the receiver trusts that both watches' clocks agree and uses the sender's time (st). On: it uses the moment the sound arrived on its own clock instead, which cancels any difference between the clocks but adds the microphone's own delay. Either way the timer is et + (now − base), where et is the elapsed time the sender sent.") {
           Toggle("Calibrate clock offset", isOn: $s.calibrationEnabled)
         }
         setting(help: "A measured offset bigger than this is ignored. Watch clocks normally agree within a second, so a large measured offset means the measurement is off, not the clocks. Raise it only if one watch's clock is really wrong. The Timer screen shows what was measured.") {

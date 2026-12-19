@@ -1,5 +1,21 @@
 import SwiftUI
 
+/// The values behind one timer sync, shown on both watches so they can be checked by hand.
+///   elapsed now = et + (now - base)
+/// where `base` is st (the sender's clock when its sound started; clocks assumed equal) or, when
+/// calibrated, `arrivalMs` (the receiver's own clock when that sound arrived).
+struct SyncInfo {
+  var sent: Bool                  // true on the sending watch
+  var stMs: Double                // sender's clock (Unix ms) at the start of the sound
+  var etMs: Double?               // elapsed time of the main timer at st
+  var arrivalMs: Double?          // receiver's clock when the sound arrived (receiver only)
+  var calibrated = false          // receiver used its arrival time instead of st
+
+  var baseMs: Double { calibrated ? (arrivalMs ?? stMs) : stMs }
+  var differenceMs: Double? { arrivalMs.map { $0 - stMs } }
+  func elapsedMs(nowMs: Double) -> Double? { etMs.map { $0 + (nowMs - baseMs) } }
+}
+
 /// Wall-clock-anchored match timer shared by sender and receiver.
 /// All stored times are in THIS watch's clock (offset already applied on receive).
 @Observable final class MatchTimer {
@@ -14,6 +30,7 @@ import SwiftUI
   var appliedOffsetMs: Double = 0
   var tableMode = false           // true when showing a free-form table instead of Law 5 settings
   var tableRows: [Law5Row] = []   // table rows; timer anchors are in THIS watch's clock
+  var sync: SyncInfo?             // how this timer was synchronised (see SyncInfo)
   var received = false            // true when loaded from a received packet, false when sent from this watch
 
   struct Reading {
@@ -26,7 +43,7 @@ import SwiftUI
   func load(packet: Law5Packet, offsetMs: Double, received: Bool = true) {
     formatID = packet.formatID; settings = packet.settings
     self.received = received
-    tableMode = false; tableRows = []
+    tableMode = false; tableRows = []; sync = nil
     appliedOffsetMs = offsetMs
     if let s = packet.state {
       phase = s.phase
@@ -41,7 +58,7 @@ import SwiftUI
 
   /// Loads a free-form table. `rows` must already be in this watch's clock.
   func loadTable(rows: [Law5Row], offsetMs: Double, received: Bool) {
-    tableMode = true; tableRows = Law5TablePacket.ordered(rows)
+    tableMode = true; tableRows = Law5TablePacket.ordered(rows); sync = nil
     appliedOffsetMs = offsetMs; self.received = received
     phase = .pregame; periodStartMs = 0; stoppageAccumMs = 0; pausedAccumMs = 0; stoppageStartMs = nil
     active = true
@@ -103,7 +120,7 @@ import SwiftUI
     active = false; formatID = 0; settings = Law5Format.all[0].defaults
     phase = .pregame; periodStartMs = 0; stoppageAccumMs = 0; pausedAccumMs = 0
     stoppageStartMs = nil; appliedOffsetMs = 0; received = false
-    tableMode = false; tableRows = []
+    tableMode = false; tableRows = []; sync = nil
   }
 
   func startStoppage(nowMs: Double) { if stoppageStartMs == nil { stoppageStartMs = nowMs } }

@@ -1,4 +1,4 @@
-# AudioSync Apple Watches — UI Manifest (v0.5.3 build 1)
+# AudioSync Apple Watches — UI Manifest (v0.6.0 build 1)
 
 Layout is dynamic SwiftUI. Coordinates are approximate for a 46 mm watch (≈208×248 pt, safe-area insets ≈ 8 pt sides, nav bar ≈ 32 pt at top). Rows in `List` are full width (x 0, w ≈ 208 minus list inset 8 each side → w ≈ 192), default row padding ≈ 8 pt vertical, height ≈ 44 pt unless noted.
 
@@ -140,3 +140,7 @@ iPhone Tables list (`TableListView`, grouped List, full width; row insets and pa
 ## Changes in v0.5.3 — clock offset limit and readout
 - **Settings > Clock sync:** after "Calibrate clock offset", a new row "Ignore offsets over" (StepRow: title, − / + buttons, value in seconds, 1–30 s, default 2 s) with a caption.
 - **Timer screen:** the offset caption (caption2, centred under the clock block, same place as before; Law 5 and table timers) now shows, for received data only: "offset +120 ms, not applied" (calibration off), "offset applied +120 ms", or "offset +6.1 s ignored (over limit)" in orange.
+
+## Changes in v0.6.0 — sync values
+- **Timer screen, both watches:** a new block "Sync values sent" (sending watch) or "Sync values received" (receiving watch), caption2 monospaced, label left and value right, 6 pt side padding, placed after the settings/data summary and before Reset Timer. Rows: "st · sender clock" (HH:mm:ss.SSS), receiver only "Arrived · my clock" and "Arrived − st" (ms), "et · elapsed at st", receiver only "Base" (arrival time, or st with clocks equal), "Now − base", and "et + (now − base)" (updates every 0.1 s).
+- Settings > Clock sync > Calibrate clock offset: description rewritten; default is now Off.

@@ -15,6 +15,7 @@ struct TimerView: View {
         VStack(spacing: 4) {
           if timer.tableMode { tableTop } else { law5Top }
           if timer.tableMode { tableSummary } else { law5Controls; law5Summary }
+          syncSummary
           if timer.tableMode ? !timer.tableTimers.isEmpty : (timer.phase != .pregame && timer.phase != .fullTime) {
             Button("Reset Timer", systemImage: "arrow.counterclockwise", role: .destructive) { confirmReset = true }
           }
@@ -93,6 +94,38 @@ struct TimerView: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.horizontal, 6)
+  }
+
+  // MARK: Sync values
+
+  private static let clockFormat: DateFormatter = {
+    let f = DateFormatter(); f.dateFormat = "HH:mm:ss.SSS"; return f
+  }()
+  private static func clockText(_ ms: Double) -> String { clockFormat.string(from: Date(timeIntervalSince1970: ms / 1000)) }
+
+  /// The values behind the sync on both watches: elapsed now = et + (now - base).
+  @ViewBuilder private var syncSummary: some View {
+    if let s = timer.sync {
+      TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+        let now = Clock.nowMs
+        VStack(alignment: .leading, spacing: 1) {
+          Text(s.sent ? "Sync values sent" : "Sync values received")
+            .font(.caption2).bold().foregroundStyle(.secondary).padding(.top, 4)
+          row("st · sender clock", Self.clockText(s.stMs))
+          if let a = s.arrivalMs {
+            row("Arrived · my clock", Self.clockText(a))
+            row("Arrived − st", String(format: "%+.0f ms", a - s.stMs))
+          }
+          row("et · elapsed at st", s.etMs.map { formatClock($0 / 1000) } ?? "none")
+          if !s.sent { row("Base", s.calibrated ? "arrival time" : "st (clocks equal)") }
+          row("Now − base", formatClock((now - s.baseMs) / 1000))
+          row("et + (now − base)", s.elapsedMs(nowMs: now).map { formatClock($0 / 1000) } ?? "none")
+        }
+        .monospacedDigit()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 6)
+      }
+    }
   }
 
   // MARK: Table timer

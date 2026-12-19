@@ -55,6 +55,7 @@ struct ListenView: View {
     } else if let t = rx.lastTable {
       timer.loadTable(rows: t.rows(applyingOffset: rx.appliedOffsetMs), offsetMs: rx.appliedOffsetMs, received: true)
     } else { return }
+    timer.sync = rx.lastSync
     path = [.timer]
   }
 

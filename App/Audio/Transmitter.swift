@@ -12,6 +12,8 @@ import WatchKit
   var bands: [Double] = Bands.silent   // equalizer bands of the sound being played (0...1), smoothed
   /// CRC-16 of every frame (one per copy) of the last transmission; an ACK must echo one of these.
   var sentCRCs: Set<UInt16> = []
+  /// The sender's clock reading (ms) at the start of the first copy's sound: the message's `st`.
+  var firstStampMs: Int64 = 0
   private var engine: AVAudioEngine?
   private var buildNote = ""
 
@@ -46,20 +48,22 @@ import WatchKit
       // take a while). If building was too slow, build again with a longer lead.
       let latency = AVAudioSession.sharedInstance().outputLatency
       let introSeconds = config.r2Style ? 0.6 : 0.15          // whistle or silence before the first preamble
-      func buildBurst(lead: Double) -> (burst: Law5Encoder.Burst, hostNow: UInt64, began: Date, took: Double, crcs: Set<UInt16>) {
+      func buildBurst(lead: Double) -> (burst: Law5Encoder.Burst, hostNow: UInt64, began: Date, took: Double, crcs: Set<UInt16>, firstStamp: Int64) {
         let began = Date()
         let nowMs = Clock.nowMs
         let hostNow = mach_absolute_time()
         // Sample 0 leaves the speaker at (now + lead + output latency); stamps derive from that.
         let startMs = nowMs + lead * 1000 + latency * 1000
         var crcs: Set<UInt16> = []
+        var firstStamp: Int64 = 0
         let burst = Law5Encoder.makeBurst(config: config, startClockMs: startMs, leadSeconds: introSeconds) { copy, stamp in
+          if copy == 0 { firstStamp = stamp }
           let payload = build(copy, stamp)
           let f = Law5Framing.frame(payload: payload)
           crcs.insert((UInt16(f[f.count - 2]) << 8) | UInt16(f[f.count - 1]))
           return payload
         }
-        return (burst, hostNow, began, Date().timeIntervalSince(began), crcs)
+        return (burst, hostNow, began, Date().timeIntervalSince(began), crcs, firstStamp)
       }
       // The stamps inside the message assume sound starts exactly `lead` seconds after the build began. If building
       // (or copying) takes longer than that, sound would start late and the receiver would measure a clock offset
@@ -84,6 +88,7 @@ import WatchKit
       let burst = built.burst, hostNow = built.hostNow, playBegan = built.began
       buildNote = String(format: "build %.0fms, lead %.0fms, slack %.0fms%@", built.took * 1000, lead * 1000, slack * 1000, slack < 0 ? " LATE" : "")
       sentCRCs = built.crcs
+      firstStampMs = built.firstStamp
       totalBytes = burst.totalBytesOnAir; airtime = burst.durationSeconds
       player.scheduleBuffer(buf, completionHandler: nil)
       player.play(at: AVAudioTime(hostTime: hostNow + AVAudioTime.hostTime(forSeconds: lead)))

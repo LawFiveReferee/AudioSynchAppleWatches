@@ -28,8 +28,13 @@ import SwiftUI
     maxOffsetSeconds = storedLimit > 0 ? storedLimit : 2
     let storedAttempts = UserDefaults.standard.integer(forKey: "maxAttempts")
     maxAttempts = storedAttempts > 0 ? storedAttempts : 5
-    calibrationEnabled = UserDefaults.standard.object(forKey: "calibrationEnabled") as? Bool ?? true
+    calibrationEnabled = UserDefaults.standard.object(forKey: "calibrationEnabled") as? Bool ?? false
     counter = UInt8(UserDefaults.standard.integer(forKey: "counter") & 0xFF)
+    // One-time move to the new default: trust the two watches' clocks (calibration off).
+    if !UserDefaults.standard.bool(forKey: "calibrationOffDefault") {
+      calibrationEnabled = false
+      UserDefaults.standard.set(true, forKey: "calibrationOffDefault")
+    }
     // One-time move to the new default of a single copy per attempt (earlier builds saved 2).
     if !UserDefaults.standard.bool(forKey: "singleCopyDefault") {
       if config.repeats == 2 { config.repeats = 1 }

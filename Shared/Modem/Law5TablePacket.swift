@@ -12,7 +12,7 @@
 //     type UInt8 (0 = text, 1 = timer), labelLen UInt8, label UTF-8
 //     text : valueLen UInt8, value UTF-8
 //     timer: flags UInt8 (bit0 = counts down, bit1 = running), lengthSec UInt16,
-//            accumMs UInt24, runStartMs UInt48 (only when running)
+//            elapsedMs UInt32 = the timer's elapsed time at senderClockMs (et); a running timer keeps running
 
 import Foundation
 
@@ -101,8 +101,9 @@ public struct Law5TablePacket: Equatable {
         b.append(1); b.append(UInt8(label.count)); b += label
         b.append((t.countDown ? 1 : 0) | (t.running ? 2 : 0))
         Self.put(&b, UInt64(max(0, min(65535, t.lengthSec))), bytes: 2)
-        Self.put(&b, UInt64(max(0, min(0xFFFFFF, t.accumMs))), bytes: 3)
-        if t.running { Self.put(&b, UInt64(max(0, t.runStartMs)), bytes: 6) }
+        // Elapsed time at the sender's clock reading for this copy (et), not a start time.
+        let elapsed = Int64(t.accumMs) + (t.running ? max(0, max(0, senderClockMs) - t.runStartMs) : 0)
+        Self.put(&b, UInt64(max(0, min(0x7FFF_FFFF, elapsed))), bytes: 4)
       }
     }
     return b
@@ -132,11 +133,12 @@ public struct Law5TablePacket: Equatable {
         guard let v = string() else { return nil }
         out.append(Law5Row(label: label, value: .text(v)))
       case 1:
-        guard let f = byte(), let len = uint(2), let acc = uint(3) else { return nil }
-        var start: UInt64 = 0
-        if f & 2 != 0 { guard let s = uint(6) else { return nil }; start = s }
+        guard let f = byte(), let len = uint(2), let el = uint(4) else { return nil }
+        // Elapsed `el` at the sender's reading `clock`: running timers are "accum = el, running since clock".
+        let running = f & 2 != 0
         out.append(Law5Row(label: label, value: .timer(Law5TimerValue(
-          countDown: f & 1 != 0, lengthSec: Int(len), running: f & 2 != 0, accumMs: Int(acc), runStartMs: Int64(start)))))
+          countDown: f & 1 != 0, lengthSec: Int(len), running: running, accumMs: Int(clamping: min(el, 0x7FFF_FFFF)),
+          runStartMs: running ? Int64(clock) : 0))))
       default: return nil
       }
     }

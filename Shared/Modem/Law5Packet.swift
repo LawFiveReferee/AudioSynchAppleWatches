@@ -2,7 +2,7 @@
 // Self-contained: no UI dependencies. Compact binary payload for the Law 5 audio sync modem.
 //
 // Payload layout (big-endian), `payload` excludes the length byte and CRC that the framing adds:
-//   0  version           UInt8   (2)
+//   0  version           UInt8   (3)
 //   1  counter           UInt8   (message counter, wraps)
 //   2  flags             UInt8   bit0 = match state present, bit1 = ACK (see Law5Ack), bit2 = table, bit3 = final ACK, bit4 = error ACK
 //   3  copy              UInt8   high nibble = copy index, low nibble = copy count
@@ -12,9 +12,11 @@
 //        bit4 breakIntervalMin(1) bit5 stoppageMode(1) bit6 secondHalfOverrideMin(1) bit7 mustEndByMinutes(2)
 //   .. delta values in bit order
 //   .. senderClockMs     UInt48  sender's Unix clock (ms) at the START OF THE PREAMBLE of this very copy
-//   if state present:
-//      phase UInt8, periodStartMs UInt48, stoppageAccumMs UInt24,
-//      stoppageStartMs UInt48 (0 = none), pausedAccumMs UInt24
+//   if state present (times are ELAPSED at `senderClockMs`, so nothing depends on how long sending takes):
+//      phase UInt8 (bit7 = in stoppage), periodElapsedMs UInt32 (et), stoppageAccumMs UInt24,
+//      stoppageElapsedMs UInt32 (only when in stoppage), pausedAccumMs UInt24
+//   A receiver rebuilds each start time as (base - elapsed), where base is the sender's clock reading
+//   (clocks assumed equal) or the receiver's own clock reading when the sound arrived (calibrated).
 //
 // Typical size with state: ~35-45 bytes before framing (+1 length byte, +2 CRC-16).
 
@@ -143,7 +145,7 @@ public struct Law5MatchState: Equatable, Codable {
 }
 
 public struct Law5Packet: Equatable {
-  public static let currentVersion: UInt8 = 2
+  public static let currentVersion: UInt8 = 3
 
   public var version: UInt8 = Law5Packet.currentVersion
   public var counter: UInt8
@@ -182,10 +184,11 @@ public struct Law5Packet: Equatable {
     b.append(mask); b += delta
     Self.put(&b, UInt64(max(0, senderClockMs)), bytes: 6)
     if let s = state {
-      b.append(s.phase.rawValue)
-      Self.put(&b, UInt64(max(0, s.periodStartMs)), bytes: 6)
+      let st = max(0, senderClockMs)
+      b.append(s.phase.rawValue | (s.stoppageStartMs != nil ? 0x80 : 0))
+      Self.put(&b, UInt64(min(0xFFFF_FFFF, max(0, st - s.periodStartMs))), bytes: 4)          // et
       Self.put(&b, UInt64(max(0, s.stoppageAccumMs)), bytes: 3)
-      Self.put(&b, UInt64(max(0, s.stoppageStartMs ?? 0)), bytes: 6)
+      if let ss = s.stoppageStartMs { Self.put(&b, UInt64(min(0xFFFF_FFFF, max(0, st - ss))), bytes: 4) }
       Self.put(&b, UInt64(max(0, s.pausedAccumMs)), bytes: 3)
     }
     return b
@@ -217,10 +220,13 @@ public struct Law5Packet: Equatable {
     guard let clock = uint(6) else { return nil }
     var st: Law5MatchState?
     if flags & 1 != 0 {
-      guard let ph = byte(), let phase = Law5Phase(rawValue: ph), let ps = uint(6), let sa = uint(3),
-            let ss = uint(6), let pa = uint(3) else { return nil }
-      st = Law5MatchState(phase: phase, periodStartMs: Int64(ps), stoppageAccumMs: Int(sa),
-                          stoppageStartMs: ss == 0 ? nil : Int64(ss), pausedAccumMs: Int(pa))
+      guard let ph = byte(), let phase = Law5Phase(rawValue: ph & 0x7F), let et = uint(4), let sa = uint(3) else { return nil }
+      var stoppageElapsed: UInt64?
+      if ph & 0x80 != 0 { guard let se = uint(4) else { return nil }; stoppageElapsed = se }
+      guard let pa = uint(3) else { return nil }
+      // Start times in the SENDER's clock: its reading at the start of the sound minus the elapsed time.
+      st = Law5MatchState(phase: phase, periodStartMs: Int64(clock) - Int64(et), stoppageAccumMs: Int(sa),
+                          stoppageStartMs: stoppageElapsed.map { Int64(clock) - Int64($0) }, pausedAccumMs: Int(pa))
     }
     self.version = ver; self.counter = cnt; self.formatID = Int(fid); self.settings = s
     self.senderClockMs = Int64(clock); self.state = st

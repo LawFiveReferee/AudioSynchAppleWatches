@@ -21,6 +21,7 @@ private final class DecoderPump: @unchecked Sendable {
   var rxTotalBytes = 0                 // size of that frame (0 until its length byte is decoded)
   var lastPacket: Law5Packet?          // a Law 5 settings/state message
   var lastTable: Law5TablePacket?      // a free-form table message
+  var lastSync: SyncInfo?              // st, et and arrival time of the last message
   var hasMessage: Bool { lastPacket != nil || lastTable != nil }
   var lastSummary = ""
   var lastRawOffsetMs: Double?
@@ -141,7 +142,7 @@ private final class DecoderPump: @unchecked Sendable {
   /// Forgets everything received so the next Listen starts a brand new sync session.
   func resetSession() {
     cancelAll()
-    status = .idle; lastPacket = nil; lastTable = nil; lastSummary = ""; lastRawOffsetMs = nil; lastFrameSignal = nil
+    status = .idle; lastPacket = nil; lastTable = nil; lastSync = nil; lastSummary = ""; lastRawOffsetMs = nil; lastFrameSignal = nil
     failures = 0; errorText = nil; ackState = .none; ackConfirmed = nil; finalizing = false
     ackAttemptFailed = false; lastAttemptNote = ""; sendAttempt = 0
     previousRawOffset = nil; appliedOffsetMs = 0; awaitAck = nil
@@ -223,6 +224,10 @@ private final class DecoderPump: @unchecked Sendable {
     previousRawOffset = raw
     appliedOffsetMs = applied; lastRawOffsetMs = raw
     lastPacket = law5; lastTable = table
+    var et: Double?
+    if let packet = law5 { et = packet.state.map { Double(senderClockMs - $0.periodStartMs) } }
+    else if let t = table, case .timer(let tv)? = Law5TablePacket.ordered(t.rows).first(where: \.isTimer)?.value { et = Double(tv.accumMs) }
+    lastSync = SyncInfo(sent: false, stMs: Double(senderClockMs), etMs: et, arrivalMs: f.preambleStartMs, calibrated: applied != 0)
     lastFrameSignal = (Double(f.signalQuality) * 100, Double(f.snrDb))
     if let packet = law5 {
       lastSummary = "\(Law5Format.format(id: packet.formatID)?.name ?? "?") #\(packet.counter)"
