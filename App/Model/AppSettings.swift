@@ -4,6 +4,9 @@ import SwiftUI
 @Observable final class AppSettings {
   var config: Law5ModemConfig { didSet { save() } }
   var calibrationEnabled: Bool { didSet { UserDefaults.standard.set(calibrationEnabled, forKey: "calibrationEnabled") } }
+  /// A measured clock offset larger than this is not applied (watch clocks are normally within a second of each other,
+  /// so a big measured offset means the measurement is off, not the clocks).
+  var maxOffsetSeconds: Double { didSet { UserDefaults.standard.set(maxOffsetSeconds, forKey: "maxOffsetSeconds") } }
   /// The sound both watches play when a handshake completes.
   enum ConfirmSound: String, CaseIterable, Identifiable {
     case r2Code = "R2 code + whistle", whistle = "Whistle only"
@@ -21,6 +24,8 @@ import SwiftUI
        let c = try? JSONDecoder().decode(Law5ModemConfig.self, from: d) { config = c } else { config = Law5ModemConfig() }
     confirmSound = ConfirmSound(rawValue: UserDefaults.standard.string(forKey: "confirmSound") ?? "") ?? .r2Code
     waitingMode = WaitingFeedback.Mode(rawValue: UserDefaults.standard.string(forKey: "waitingMode") ?? "") ?? .haptic
+    let storedLimit = UserDefaults.standard.double(forKey: "maxOffsetSeconds")
+    maxOffsetSeconds = storedLimit > 0 ? storedLimit : 2
     let storedAttempts = UserDefaults.standard.integer(forKey: "maxAttempts")
     maxAttempts = storedAttempts > 0 ? storedAttempts : 5
     calibrationEnabled = UserDefaults.standard.object(forKey: "calibrationEnabled") as? Bool ?? true

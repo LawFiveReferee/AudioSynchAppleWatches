@@ -1,4 +1,4 @@
-# AudioSync Apple Watches — UI Manifest (v0.5.2 build 1)
+# AudioSync Apple Watches — UI Manifest (v0.5.3 build 1)
 
 Layout is dynamic SwiftUI. Coordinates are approximate for a 46 mm watch (≈208×248 pt, safe-area insets ≈ 8 pt sides, nav bar ≈ 32 pt at top). Rows in `List` are full width (x 0, w ≈ 208 minus list inset 8 each side → w ≈ 192), default row padding ≈ 8 pt vertical, height ≈ 44 pt unless noted.
 
@@ -136,3 +136,7 @@ iPhone Tables list (`TableListView`, grouped List, full width; row insets and pa
 - A paired watch that has not reported yet: one section "Active" with Status and a footnote asking to open AudioSync on the watch once. With no watch at all: section "Apple Watch", Status "No watch paired".
 - A closing footer (footnote) explains that other watches are remembered from their last report, so their version can be out of date.
 - "Tables last sent" is gone.
+
+## Changes in v0.5.3 — clock offset limit and readout
+- **Settings > Clock sync:** after "Calibrate clock offset", a new row "Ignore offsets over" (StepRow: title, − / + buttons, value in seconds, 1–30 s, default 2 s) with a caption.
+- **Timer screen:** the offset caption (caption2, centred under the clock block, same place as before; Law 5 and table timers) now shows, for received data only: "offset +120 ms, not applied" (calibration off), "offset applied +120 ms", or "offset +6.1 s ignored (over limit)" in orange.

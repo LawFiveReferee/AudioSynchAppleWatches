@@ -60,8 +60,16 @@ struct TimerView: View {
       }
     }
     Text(timer.settings.stoppageMode.label).font(.caption2).foregroundStyle(.secondary)
-    if timer.appliedOffsetMs != 0 {
-      Text(String(format: "offset applied %+.0f ms", timer.appliedOffsetMs)).font(.caption2).foregroundStyle(.secondary)
+    offsetNote
+  }
+
+  /// What the sync measured and whether it was used (received data only).
+  @ViewBuilder private var offsetNote: some View {
+    if timer.received, let raw = rx.lastRawOffsetMs {
+      let text = rx.offsetIgnored ? String(format: "offset %+.1f s ignored (over limit)", raw / 1000)
+               : timer.appliedOffsetMs != 0 ? String(format: "offset applied %+.0f ms", timer.appliedOffsetMs)
+               : String(format: "offset %+.0f ms, not applied", raw)
+      Text(text).font(.caption2).foregroundStyle(rx.offsetIgnored ? Color.orange : Color.secondary)
     }
   }
 
@@ -120,9 +128,7 @@ struct TimerView: View {
         Text(Date().formatted(.dateTime.weekday(.wide).month(.abbreviated).day())).font(.footnote)
       }
     }
-    if timer.appliedOffsetMs != 0 {
-      Text(String(format: "offset applied %+.0f ms", timer.appliedOffsetMs)).font(.caption2).foregroundStyle(.secondary)
-    }
+    offsetNote
   }
 
   /// Every other row that was sent or received; extra timers keep running.

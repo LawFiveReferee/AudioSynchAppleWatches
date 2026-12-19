@@ -13,6 +13,7 @@ import WatchKit
   /// CRC-16 of every frame (one per copy) of the last transmission; an ACK must echo one of these.
   var sentCRCs: Set<UInt16> = []
   private var engine: AVAudioEngine?
+  private var buildNote = ""
 
   func cancel() { teardown(); status = .idle; progress = 0; bytesSent = 0; bands = Bands.silent }
 
@@ -60,19 +61,29 @@ import WatchKit
         }
         return (burst, hostNow, began, Date().timeIntervalSince(began), crcs)
       }
-      var lead = 0.35
+      // The stamps inside the message assume sound starts exactly `lead` seconds after the build began. If building
+      // (or copying) takes longer than that, sound would start late and the receiver would measure a clock offset
+      // that is too large by the delay. So rebuild with a longer lead until there is real slack.
+      var lead = 0.35, tries = 0, slack = 0.0
       var built = buildBurst(lead: lead)
-      for _ in 0..<2 where built.took >= lead - 0.1 {
-        lead = built.took * 1.5 + 0.4
+      var buf: AVAudioPCMBuffer
+      while true {
+        guard let b = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: AVAudioFrameCount(built.burst.samples.count)) else {
+          throw NSError(domain: "Law5", code: 1, userInfo: [NSLocalizedDescriptionKey: "Buffer allocation failed"])
+        }
+        b.frameLength = AVAudioFrameCount(built.burst.samples.count)
+        built.burst.samples.withUnsafeBufferPointer { src in b.floatChannelData![0].update(from: src.baseAddress!, count: src.count) }
+        buf = b
+        let playHost = built.hostNow + AVAudioTime.hostTime(forSeconds: lead)
+        slack = AVAudioTime.seconds(forHostTime: playHost) - AVAudioTime.seconds(forHostTime: mach_absolute_time())
+        if slack >= 0.1 || tries >= 6 { break }
+        tries += 1
+        lead = max(lead, Date().timeIntervalSince(built.began)) * 1.6 + 0.5
         built = buildBurst(lead: lead)
       }
       let burst = built.burst, hostNow = built.hostNow, playBegan = built.began
+      buildNote = String(format: "build %.0fms, lead %.0fms, slack %.0fms%@", built.took * 1000, lead * 1000, slack * 1000, slack < 0 ? " LATE" : "")
       sentCRCs = built.crcs
-      guard let buf = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: AVAudioFrameCount(burst.samples.count)) else {
-        throw NSError(domain: "Law5", code: 1, userInfo: [NSLocalizedDescriptionKey: "Buffer allocation failed"])
-      }
-      buf.frameLength = AVAudioFrameCount(burst.samples.count)
-      burst.samples.withUnsafeBufferPointer { src in buf.floatChannelData![0].update(from: src.baseAddress!, count: src.count) }
       totalBytes = burst.totalBytesOnAir; airtime = burst.durationSeconds
       player.scheduleBuffer(buf, completionHandler: nil)
       player.play(at: AVAudioTime(hostTime: hostNow + AVAudioTime.hostTime(forSeconds: lead)))
@@ -96,7 +107,7 @@ import WatchKit
       progress = 1; bytesSent = totalBytes
       teardown(); status = .done
       AttemptLogHub.log?.add(LogEntry(kind: label, bytes: totalBytes, airtimeSec: burst.durationSeconds,
-                       note: String(format: "%dx%dB, out-lat %.0fms", burst.copies, burst.frameBytes, latency * 1000)))
+                       note: String(format: "%dx%dB, out-lat %.0fms, ", burst.copies, burst.frameBytes, latency * 1000) + buildNote))
     } catch {
       teardown(); status = .failed(error.localizedDescription)
     }

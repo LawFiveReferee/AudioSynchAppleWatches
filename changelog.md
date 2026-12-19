@@ -1,10 +1,17 @@
 # AudioSync Apple Watches — Changelog
 (formerly "AudioSynch Apple Watches" and "Law5 Audio Sync Prototype")
 
-**Version:** 0.5.2  **Build:** 1 (uploaded to TestFlight 2026-12-18; includes everything since 0.5.0)
+**Version:** 0.5.3  **Build:** 1 (not yet uploaded; 0.5.2 build 1 is the latest on TestFlight, uploaded 2026-12-18)
 **Local project folder:** ~/Library/Bitrig/Users/3779/Projects/462ec646-d99e-4b33-a2ce-4fb4181520db
 **GitHub repo:** https://github.com/LawFiveReferee/AudioSynchAppleWatches (still has the old spelling; rename pending in GitHub settings)
 **Bundle ID:** app.bitrig.edstockly.newproject (watch: .watchkitapp)
+
+## 0.5.3 (build 1) — 2026-12-18
+Timers on the two watches were sometimes 5 to 10 s apart although the watch clocks agree within a second. I could not find one proven cause by reading the code, so this version does three things and adds the data needed to find the rest.
+- **Offset limit.** A measured clock offset larger than a limit (Settings > Clock sync > Ignore offsets over, default 2 s) is no longer applied, because watch clocks normally agree within a second and a big measured offset means the measurement is wrong. The Log note says "offset +6.1 s ignored".
+- **Send timing.** The sender stamps its clock into the message assuming sound starts a fixed lead time after building begins. If building the audio took longer than that on a slow watch, sound started late and the receiver measured an offset too large by the delay. The sender now checks the real slack, rebuilds with a longer lead until there is some, and logs "build, lead, slack" (with "LATE" if it still failed) in the Send log entry.
+- **Timer screen readout.** Received data shows the measured offset and whether it was applied or ignored.
+- Checked: the decoder's timing arithmetic gives the offset to within 3 ms in Mac tests at several buffer sizes and sample rates (48, 24 and 16 kHz), so the decoder is not the source. If timers are still off, share the Log (Log > Share) from both watches: the Receive entries show the raw offset and the Send entries show build, lead and slack.
 
 ## 0.5.2 (build 1) — 2026-12-18
 - **iPhone app lists every watch it knows.** The paired watch is shown as Active with its status (paired, app installed), connection (reachable now or not) and the installed app version and build. Each other watch is shown as Inactive with "Not paired" and the version it last reported. "Tables last sent" is removed.

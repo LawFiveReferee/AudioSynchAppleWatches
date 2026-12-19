@@ -24,6 +24,7 @@ private final class DecoderPump: @unchecked Sendable {
   var hasMessage: Bool { lastPacket != nil || lastTable != nil }
   var lastSummary = ""
   var lastRawOffsetMs: Double?
+  var offsetIgnored = false            // the measured offset was over the limit, so none was applied
   var lastFrameSignal: (quality: Double, snr: Double)?
   var failures = 0
   var errorText: String?
@@ -214,7 +215,9 @@ private final class DecoderPump: @unchecked Sendable {
       return
     }
     let raw = f.preambleStartMs - Double(senderClockMs)    // receiver − sender
-    let applied = settings.calibrationEnabled ? raw : 0
+    let overLimit = abs(raw) > settings.maxOffsetSeconds * 1000
+    let applied = settings.calibrationEnabled && !overLimit ? raw : 0
+    offsetIgnored = settings.calibrationEnabled && overLimit
     e.offsetBeforeMs = raw; e.offsetAfterMs = raw - applied
     if let p = previousRawOffset { e.jitterMs = raw - p }
     previousRawOffset = raw
@@ -227,6 +230,7 @@ private final class DecoderPump: @unchecked Sendable {
       lastSummary = "Table #\(t.counter) · \(t.rows.count) rows"
     }
     e.note = "#\(counter) copy \(copyIndex + 1)/\(copyCount)" + (table != nil ? " table" : "")
+      + (offsetIgnored ? String(format: " · offset %+.1f s ignored (limit %.0f s)", raw / 1000, settings.maxOffsetSeconds) : "")
     log.add(e)
     status = .decoded; decodedTick += 1
 

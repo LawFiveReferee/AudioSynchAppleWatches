@@ -12,6 +12,9 @@ struct SettingsView: View {
         setting(help: "On: the measured difference between the two watches' clocks is applied to the received times. Off: assumes both clocks already agree, so you can compare.") {
           Toggle("Calibrate clock offset", isOn: $s.calibrationEnabled)
         }
+        setting(help: "A measured offset bigger than this is ignored. Watch clocks normally agree within a second, so a large measured offset means the measurement is off, not the clocks. Raise it only if one watch's clock is really wrong. The Timer screen shows what was measured.") {
+          StepRow(title: "Ignore offsets over", value: $s.maxOffsetSeconds, range: 1...30, step: 1, unit: " s")
+        }
       } header: { sectionHeader("Clock sync") }
 
       Section {
